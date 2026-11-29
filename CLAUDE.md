@@ -2,7 +2,7 @@
 
 <!-- GENERATED from registry.json by 2-shared/qa-kit/registry.py. Do not edit: change the registry entry. -->
 
-Docs QA harness for CopilotKit + Google Antigravity (angular): https://docs.copilotkit.ai/angular/google-antigravity. One route per doc page, doc code verbatim, one clip per page. The goal is to show doc defects; fixes that hide one are banned. Overview: [README.md](README.md).
+Docs QA harness for CopilotKit + Google Antigravity (angular): https://docs.copilotkit.ai/angular/google-antigravity. One route per doc page, doc code verbatim, one clip per page. The goal is to show doc defects; fixes that hide one are banned. Overview: [readme.md](readme.md).
 
 ## Rules
 
@@ -24,9 +24,13 @@ Docs QA harness for CopilotKit + Google Antigravity (angular): https://docs.copi
   - **4280**: frontend (ng serve)
   - **8280**: Copilot Runtime (frontend/server.ts)
   - **8281**: agent server (backend/agent_server.py), one AG-UI endpoint per agent
+  - **8284**: interrupt and sub-agents server (backend/interrupts_server.py)
   - **8285**: Gemini key/model pool
-  - **8286**: page runtime
-  - **8288**: page runtime
+  - **8286**: MCP Apps runtime
+  - **8287**: Threads runtime (frontend/server.pages.ts; only up with CPK_INTELLIGENCE_API_KEY)
+  - **8288**: Voice runtime
 - Keys: `GEMINI_API_KEY`, `GEMINI_POOL_KEYS`, `OPENAI_API_KEY`, `CPK_INTELLIGENCE_API_KEY`. Names in `.env.example`; values in gitignored env files locally and GitHub secrets in CI. Never print or commit them.
+- Local pool keys: `backend/pool.env` (`GEMINI_POOL_KEYS`, `GEMINI_POOL_OPENAI_KEY`).
+- `ng serve` type-checks: Angular TS errors are dev blockers.
 - Start everything: `bash start-all.sh`. Recorder: `autorecorder/` (`npm run record -- --pages=<id>`, `doctor`); `autorecorder/core/` is generated, never edited here.
 - `assignment.json` is the single record per page: status, findings, clip and Loom link, and for a finding clip its doc evidence, Notepad note and level (`finding`).

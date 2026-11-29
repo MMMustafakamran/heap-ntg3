@@ -39,18 +39,20 @@ Never 3000 / 8000 (QA-RULES §4). A new repo takes a free block and is added to 
 |  | 8143 | page agents |
 |  | 8144 | page agents |
 |  | 8145 | page agents |
-|  | 8146 | page agents |
-|  | 8147 | page agents |
-|  | 8148 | page agents |
-|  | 8149 | page agents |
-|  | 8154 | page agents |
-|  | 8155 | Gemini key/model pool |
+|  | 8146 | page runtime |
+|  | 8147 | page runtime |
+|  | 8148 | page runtime |
+|  | 8149 | page runtime |
+|  | 8164 | Threads runtime (my-copilot-app/server.threads.ts, Intelligence) |
+|  | 8165 | Gemini key/model pool |
 | heap-ntg3 (`antigravity/angular`) | 4280 | frontend (ng serve) |
 |  | 8280 | Copilot Runtime (frontend/server.ts) |
 |  | 8281 | agent server (backend/agent_server.py), one AG-UI endpoint per agent |
+|  | 8284 | interrupt and sub-agents server (backend/interrupts_server.py) |
 |  | 8285 | Gemini key/model pool |
-|  | 8286 | page runtime |
-|  | 8288 | page runtime |
+|  | 8286 | MCP Apps runtime |
+|  | 8287 | Threads runtime (frontend/server.pages.ts; only up with CPK_INTELLIGENCE_API_KEY) |
+|  | 8288 | Voice runtime |
 | heap-ntg4 (`antigravity/react-native`) | 8150 | Metro bundler |
 |  | 8151 | Copilot Runtime (doc's server.ts) |
 |  | 8152 | Antigravity quickstart agent (backend/main.py) |
