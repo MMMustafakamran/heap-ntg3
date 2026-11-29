@@ -219,15 +219,6 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
-   },
-   "finding": {
-    "level": 1,
-    "note": [
-     "page says the mic button shows in the composer once the runtime has a transcription service",
-     "no mic shows up, info says audiofiletranscriptionenabled false",
-     "the voice backend setup link just points back to this same page at #backend and theres no such section",
-     "no transcriptionservice code anywhere so u cant set it up from the page"
-    ]
    }
   },
   {
@@ -356,14 +347,6 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
-   },
-   "finding": {
-    "level": 1,
-    "note": [
-     "page says the drawer lists and switches conversations or shows its locked state when threads isnt available",
-     "drawer renders as an empty panel, no list no locked state, chat squeezed next to it",
-     "runtime has no thread list endpoint and page never says what has to serve it"
-    ]
    }
   },
   {
@@ -392,15 +375,6 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
-   },
-   "finding": {
-    "level": 1,
-    "note": [
-     "page says injectthreads gives u the saved conversations for a custom list",
-     "after chatting on agent support the list only shows the new conversation button, no threads",
-     "runtime info says thread list false, page doesnt say what backend or platform provides the list",
-     "had to add selectedthreadid myself,page never defines it"
-    ]
    }
   },
   {
@@ -509,15 +483,6 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
-   },
-   "finding": {
-    "level": 1,
-    "note": [
-     "page says pass your catalog thru provideCopilotKit a2ui and the chat renders your catalog components",
-     "asked for a flight card and only got a plain text reply,no a2ui surface at all",
-     "the config uses productCatalog which is never defined,catalog snippets also use dynamicString AcmeBadge PanelComponent with no imports",
-     "page itself says without a catalog a2ui stays off,so as written theres nothing to render with"
-    ]
    }
   },
   {
@@ -544,15 +509,6 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
-   },
-   "finding": {
-    "level": 1,
-    "note": [
-     "page says add provideMCPApps and the chat renders the app resources an mcp server returns",
-     "added it exactly,asked for an app and the agent just says no mcp app tool is available",
-     "page never says which mcp server to use or where to connect it,runtime config isnt shown either",
-     "only the browser provider is on the page so nothing can ever return an app"
-    ]
    }
   },
   {
@@ -867,15 +823,6 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
-   },
-   "finding": {
-    "level": 1,
-    "note": [
-     "page says pip install ag-ui-antigravity google-antigravity then run subagents.py",
-     "subagents.py imports httpx at the top so the server crashes,modulenotfound no module named httpx",
-     "frontend part is a fragment,readDelegations subAgentRendererConfig SubAgentName never defined",
-     "had to add httpx and write the delegation log myself,then the sub agents run"
-    ]
    }
   },
   {
