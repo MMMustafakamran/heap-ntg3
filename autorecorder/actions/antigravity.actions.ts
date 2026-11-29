@@ -4,8 +4,8 @@
  * failing clip (with the failure terminal at the end) instead of a quiet pass.
  *
  * ❌/⚠️ pages (assignment.json) end with the level-1 tail: back to the doc, drag-select each
- * faulty snippet (FINDING_EVIDENCE), then the note typed into Notepad (humanizeNote, via
- * showFinding). ✅ pages are plain working takes (AUTORECORDER.md sections 2-3).
+ * faulty snippet (FINDING_EVIDENCE), then the note pasted into Notepad (humanizeNote, via
+ * writeFindingNote). ✅ pages are plain working takes (AUTORECORDER.md sections 2-3).
  */
 import { execFile } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,108 +17,33 @@ import { runStandardAction, sendPrompt, waitForAgentResponseCompletion } from '.
 import { sleep } from '../core/overlays/cursor';
 import { mark } from '../core/timeline';
 import { registerDocEvidence } from '../core/doc-evidence';
+import { loadFindings } from '../core/findings';
+import { closeNotepad, openNotepad, typeInNotepad } from '../core/overlays/notepad';
+import { humanizeNote } from '../core/overlays/note-style';
 import { attachImage } from './attach-image';
-import { type DocEvidence, showFinding } from './doc-evidence';
-import { glideClick, glideTo } from './glide-click';
+import { glideClick, glideTo } from '../core/glide-click';
 import { waitStep } from '../core/ui-log';
 
 // ---------------------------------------------------------------------------------------------
-// Findings shown at the end of ❌/⚠️ clips. `text` is matched on the rendered doc page.
+// Findings shown in ❌/⚠️ clips: each page's `finding` record in assignment.json (core/findings.ts).
+// `evidence[].text` is matched on the rendered doc page.
 // ---------------------------------------------------------------------------------------------
 
-export const FINDING_EVIDENCE: Record<string, DocEvidence[]> = {
-  quickstart: [
-    { text: 'AGENT_REGISTRY = build_registry()', caption: 'Backend is a fragment: build_registry is never defined; _common.py has no imports or constants (FINDINGS.md #1)' },
-    { text: 'Expose the selected backend through Copilot Runtime', caption: 'Runtime step is only this callout; no Node runtime server or start command for Angular, the runtime guide loops back here' },
-  ],
-  'open-generative-ui': [
-    // The rendered <p> breaks the line after "sandboxed" (raw text node has a newline), so the needle stops there.
-    { text: 'object opts the frontend into the built-in sandboxed', caption: 'Only the frontend config is shown; the runtime openGenerativeUI flag that turns it on is never shown' },
-  ],
-  // --- shared-state / agent-readonly / hitl / interrupts / sub-agents (2026-11-18) ---
-  'shared-state': [
-    { text: 'then ask the agent for the current priority', caption: 'Agent never sees agent.setState state: Antigravity needs experimental_app_state=True + a get_shared_state prompt, never shown' },
-  ],
-  'agent-readonly': [
-    { text: 'connectAgentContext(() => ({', caption: 'Values never reach the agent: needs experimental_app_context=True + a get_app_context instruction, never shown' },
-  ],
-  'use-interrupt': [
-    { text: 'When the backend agent pauses for input', caption: 'No Antigravity backend that pauses is shown or linked' },
-    { text: 'injectInterrupt<ReviewRequest>("default")', caption: 'So the default agent never interrupts and this never fires' },
-  ],
-  'clf-headless-ui': [
-    { text: 'await this.copilotKit.core.runAgent({ agent });', caption: 'ng serve fails TS2739 on this line with today packages: @copilotkit/angular 0.6.0 pins @ag-ui/client 1.0.2, core 1.89.0 uses 1.0.5 (FINDINGS.md #14)' },
-  ],
-  'headless-interrupts': [
-    { text: 'When the backend agent emits an AG-UI interrupt', caption: 'No Antigravity interrupt backend is shown or linked, so nothing appears' },
-  ],
-};
-// Doc step highlights these before the IDE (no KNOWN_ISSUE set in this repo, so no skip list).
-registerDocEvidence(FINDING_EVIDENCE);
+export const { FINDING_NOTES, FINDING_EVIDENCE, KNOWN_ISSUE } = loadFindings();
+// Doc step highlights these before the IDE (no KNOWN_ISSUE set in this repo, so the skip list is empty).
+registerDocEvidence(FINDING_EVIDENCE, { skip: KNOWN_ISSUE });
 
-export const FINDING_NOTES: Record<string, string> = {
-  quickstart: [
-    "page says connect the antigravity backend then run backend runtime and angular app and chat works",
-    "following just the page theres nothing to run, chat only answers on a backend and runtime i put together myself",
-    "backend snippet is a fragment,no imports no constants and build_registry is never defined",
-    "and theres no node runtime server or start command for angular,the runtime guide just loops back to the quickstart",
-  ].join('\n'),
-  a2ui: [
-    "page says pass your catalog thru provideCopilotKit a2ui and the chat renders your catalog components",
-    "asked for a flight card and only got a plain text reply,no a2ui surface at all",
-    "the config uses productCatalog which is never defined,catalog snippets also use dynamicString AcmeBadge PanelComponent with no imports",
-    "page itself says without a catalog a2ui stays off,so as written theres nothing to render with",
-  ].join('\n'),
-  'open-generative-ui': [
-    "page says add openGenerativeUI and the agent streams sandboxed ui into the chat",
-    "asked for 3 filter buttons,agent says it generated the ui above but no sandbox iframe ever shows,just text",
-    "page only shows the frontend config",
-    "the runtime openGenerativeUI flag that actually turns it on is never shown so nothing sandboxed renders",
-  ].join('\n'),
-  'mcp-apps': [
-    "page says add provideMCPApps and the chat renders the app resources an mcp server returns",
-    "added it exactly,asked for an app and the agent just says no mcp app tool is available",
-    "page never says which mcp server to use or where to connect it,runtime config isnt shown either",
-    "only the browser provider is on the page so nothing can ever return an app",
-  ].join('\n'),
-  // --- shared-state / agent-readonly / hitl / interrupts / sub-agents (2026-11-18) ---
-  'shared-state': [
-    "page says click mark high priority then ask the agent and it answers high",
-    "panel shows priority high but the agent never answers,run ends with no reply",
-    "agent never sees state from agent.setState",
-    "antigravity needs experimental_app_state true plus a prompt to call get_shared_state,angular page never shows that",
-  ].join('\n'),
-  'agent-readonly': [
-    "page says connectAgentContext sends app values like name and timezone to the agent",
-    "clicked use london time and asked,the agent never answers,no reply at all",
-    "values never reach the agent",
-    "antigravity needs experimental_app_context true and an instruction to call get_app_context,never shown on the page",
-  ].join('\n'),
-  'use-interrupt': [
-    "page says when the backend agent pauses injectInterrupt gives u the pending decision",
-    "following the page the interrupt doesnt complete the way the page says",
-    "no antigravity backend that pauses is shown or linked anywhere,default agent never pauses",
-    "i had to write my own interrupt agent just to try it",
-  ].join('\n'),
-  'clf-headless-ui': [
-    "page says call copilotKit.core.runAgent with the agent and the headless chat sends ur message",
-    "with todays install ng serve wont even compile,ts2739 type abstractagent is missing _threadId maxEnforcedEntries",
-    "angular 0.6.0 pins ag-ui client 1.0.2 exact but core 1.89 uses 1.0.5,so u get two copies of abstractagent",
-    "the runAgent line straight from the page is what breaks,i had to cast it to get the rest of the app building",
-  ].join('\n'),
-  'headless-interrupts': [
-    "page says when the backend emits an interrupt the agent store holds the pending decision",
-    "following the page nothing appears,no pending decision",
-    "no antigravity interrupt backend is shown or linked",
-    "had to write my own interrupt agent to see approve and reject",
-  ].join('\n'),
-  'multi-agent-subagents': [
-    'page says pip install ag-ui-antigravity google-antigravity then run subagents.py',
-    'subagents.py imports httpx at the top so the server crashes,modulenotfound no module named httpx',
-    'frontend part is a fragment,readDelegations subAgentRendererConfig SubAgentName never defined',
-    'had to add httpx and write the delegation log myself,then the sub agents run',
-  ].join('\n'),
-};
+const TYPING = { charDelayMs: 34, jitter: 0.65, thinkChance: 0.05 };
+
+/** The Notepad note at the end of a ❌/⚠️ take, with its timeline marks. */
+async function writeFindingNote(page: Page, note: string | undefined, fileName: string): Promise<void> {
+  if (!note) return;
+  mark('notepad');
+  await openNotepad(page, fileName);
+  await typeInNotepad(page, humanizeNote(note), TYPING);
+  await closeNotepad(page, 4000);
+  mark('notepad-closed');
+}
 
 /** Status per page from assignment.json: the Notepad tail runs only on ❌/⚠️ pages (AUTORECORDER.md section 3). */
 function pageStatus(id: string): string {
@@ -131,7 +56,7 @@ function pageStatus(id: string): string {
 async function writeFinding(page: Page, id: string, config: Parameters<PageActionHandler>[1]): Promise<void> {
   const st = pageStatus(id);
   if (!st.includes('❌') && !st.includes('⚠')) return; // ✅ take: no Notepad
-  await showFinding(page, config, FINDING_EVIDENCE[id], FINDING_NOTES[id]);
+  await writeFindingNote(page, FINDING_NOTES[id], `finding-${config.id}.txt`);
 }
 
 async function settle(page: Page, msgCount: number, ctx: ActionContext, quietMs = 3000): Promise<void> {
@@ -773,26 +698,3 @@ export const runSubagentsPageAction: PageActionHandler = async (page, config, ro
   await typecheck(root, 'multi-agent-subagents');
   await finish(page, config, ctx, got ? undefined : 'No delegation was logged: the supervisor never ran a sub-agent.');
 };
-
-Object.assign(FINDING_EVIDENCE, {
-} satisfies Record<string, DocEvidence[]>);
-
-Object.assign(FINDING_NOTES, {
-  voice: [
-    'page says the mic button shows in the composer once the runtime has a transcription service',
-    'no mic shows up, info says audiofiletranscriptionenabled false',
-    'the voice backend setup link just points back to this same page at #backend and theres no such section',
-    'no transcriptionservice code anywhere so u cant set it up from the page',
-  ].join('\n'),
-  'threads-drawer': [
-    'page says the drawer lists and switches conversations or shows its locked state when threads isnt available',
-    'drawer renders as an empty panel, no list no locked state, chat squeezed next to it',
-    'runtime has no thread list endpoint and page never says what has to serve it',
-  ].join('\n'),
-  'headless-threads': [
-    'page says injectthreads gives u the saved conversations for a custom list',
-    'after chatting on agent support the list only shows the new conversation button, no threads',
-    'runtime info says thread list false, page doesnt say what backend or platform provides the list',
-    'had to add selectedthreadid myself,page never defines it',
-  ].join('\n'),
-});

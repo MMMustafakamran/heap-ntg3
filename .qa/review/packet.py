@@ -176,6 +176,13 @@ def ide_tabs(block):
 
 
 def finding_note(repo, slug):
+    # The page record first (assignment.json `finding`, core/findings.ts); the TypeScript table is the
+    # fallback for a repo that has not run tools/migrate_findings.mjs yet.
+    for p in repo["a"].get("pages", []):
+        for f in [p.get("finding")] + [l.get("finding") for l in p.get("links") or []]:
+            if f and (f.get("page") or p.get("id")) == slug and f.get("note"):
+                n = f["note"]
+                return "\n".join(n) if isinstance(n, list) else n
     m = re.search(r"FINDING_NOTES[^=]*=\s*\{", repo["acts"])
     if not m:
         return None

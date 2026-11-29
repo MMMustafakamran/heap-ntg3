@@ -6,7 +6,7 @@ import { type ActionContext, type PageActionHandler, type PageRecordConfig } fro
 import { runStandardAction } from '../core/actions';
 import { type Page } from 'playwright';
 
-import { waitForPageReady } from './page-ready';
+import { waitForPageReady } from '../core/page-ready';
 import {
   runA2uiAction,
   runAuthAction,

@@ -130,7 +130,7 @@ and correctness are different questions — the run summary answers the second o
 
 Not every demo works, and some do not work for reasons outside this repo. When a
 page's failure *is* the story, the handler captures what the browser reported
-during the run and surfaces it on screen — `actions/error-console.ts`. The video
+during the run and surfaces it on screen — the failure terminal (`core/failure-evidence.ts`, `core/failure-terminal.ts`). The video
 shows the feature working, and then the error that ended it. Recording such a
 page as a success would imply a working feature; failing it outright would
 produce nothing to look at.
@@ -229,13 +229,14 @@ autorecorder/
 │
 ├── actions/                    ← ★ what to DO on each page
 │   ├── index.ts                  page id → handler registry
-│   ├── page-ready.ts             wait until the app can actually be driven
-│   ├── error-console.ts          put browser errors on screen when that is the story
 │   └── *.action.ts               per-page interaction scripts
 │
 ├── core/                       ← ✖ DO NOT EDIT — generated from the workspace 2-shared/qa-kit/recorder/core by sync.sh
 │   ├── CORE_MANIFEST.json        hash per core file; `npm run core:check` enforces it
 │   ├── engine.ts                 browser lifecycle, the 3-step sequence, pass/fail
+│   ├── page-ready.ts             wait until the app can actually be driven
+│   ├── glide-click.ts            human glide + click helpers for page actions
+│   ├── findings.ts               finding notes/evidence from assignment.json
 │   ├── actions.ts                sendPrompt, response detection, standard action
 │   ├── doctor.ts                 the adaptation contract, as a command
 │   ├── diagnostics.ts            pre-flight health check
@@ -305,7 +306,7 @@ Two details worth knowing, because both were bugs once:
 - A dev server serves markup before it serves behaviour. "The route responded"
   and "the chat works" are different claims: client chunks compile lazily, and
   API routes compile on their *first request* — which would otherwise be the
-  prompt. `actions/page-ready.ts` waits for the document to finish, the DOM to
+  prompt. `core/page-ready.ts` waits for the document to finish, the DOM to
   stop changing, the input to be genuinely enabled, and `runtimeWarmPath` to be
   built, before any handler types anything. Without it a cold route produces a
   video of a prompt that was never really sent.

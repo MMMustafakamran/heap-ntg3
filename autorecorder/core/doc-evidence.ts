@@ -23,6 +23,13 @@ export interface DocEvidenceItem {
   caption?: string;
   /** Doc tab label to click first when the snippet sits behind a tab. */
   clickTab?: string;
+  /**
+   * Opt-in, with `clickTab` (from the Angular repos' actions/doc-evidence.ts): match the tab label
+   * exactly, skip the click when that tab is already selected, and look for `text` inside the open
+   * tab panel first, so a copy of the line in another tab or further down is not picked instead.
+   * Off by default: the tab is matched loosely and `text` anywhere on the page.
+   */
+  tabStrict?: boolean;
 }
 
 // The repo's map is kept by reference and read when a page records: entries added to it after
@@ -57,8 +64,11 @@ export async function highlightDocEvidence(page: Page, items: DocEvidenceItem[])
     try {
       // A selection left from the doc tour or the previous spot must not show under this line.
       await page.evaluate(() => window.getSelection()?.removeAllRanges()).catch(() => {});
-      if (item.clickTab) await clickDocTab(page, item.clickTab);
-      const target = await findEvidence(page, item.text);
+      const strict = !!(item.clickTab && item.tabStrict);
+      if (item.clickTab) await clickDocTab(page, item.clickTab, strict);
+      let target = (strict && (await findEvidence(page, item.text, true))) || (await findEvidence(page, item.text));
+      // Only where it would be skipped otherwise: the text is in a tab panel that isn't open.
+      if (!target && (await revealHiddenMatch(page, item.text))) target = await findEvidence(page, item.text);
       void checkpoint('evidence', `doc shows "${item.text}"`, () => (target ? probeText(target) : null));
       if (!target) {
         await voiceGate('evidence');
@@ -84,28 +94,77 @@ export async function highlightDocEvidence(page: Page, items: DocEvidenceItem[])
   }
 }
 
-async function clickDocTab(page: Page, label: string): Promise<void> {
-  const tab = page.getByRole('tab', { name: label }).first();
-  const box = (await tab.count()) ? await tab.boundingBox().catch(() => null) : null;
+/** `strict` (item.tabStrict): exact label, and no click when the tab is already selected. */
+async function clickDocTab(page: Page, label: string, strict = false): Promise<void> {
+  const tab = page.getByRole('tab', strict ? { name: label, exact: true } : { name: label }).first();
+  let box = (await tab.count()) ? await tab.boundingBox().catch(() => null) : null;
   if (!box) {
     console.warn(`   ⚠️ Doc tab not found: "${label}"`);
     return;
   }
+  if (strict && (await tab.getAttribute('aria-selected').catch(() => null)) === 'true') return;
+  // Tab scrolled off screen: wheel it into view first (a click there would land on nothing).
+  const vh = page.viewportSize()?.height ?? 900;
+  if (box.y < 60 || box.y + box.height > vh - 30) {
+    await wheelIntoView(page, tab);
+    box = (await tab.boundingBox().catch(() => null)) ?? box;
+  }
   await humanGlide(page, box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await sleep(700);
+  await sleep(strict ? 1500 : 700);
 }
-async function findEvidence(page: Page, text: string) {
+
+/** `inTab`: look only inside the open tab panel (item.tabStrict). */
+async function findEvidence(page: Page, text: string, inTab = false) {
+  const root = inTab ? page.locator('[role="tabpanel"][data-state="active"], [role="tabpanel"]:not([hidden])') : page;
   for (const sel of ['pre', 'code', 'p', 'li', 'h2', 'h3']) {
-    const all = page.locator(sel, { hasText: text });
+    const all = root.locator(sel, { hasText: text });
     const n = await all.count();
     for (let i = 0; i < n; i++) {
       if (await all.nth(i).isVisible().catch(() => false)) return all.nth(i);
     }
   }
-  const any = page.getByText(text, { exact: false }).first();
+  const any = root.getByText(text, { exact: false }).first();
   if ((await any.count()) > 0 && (await any.isVisible().catch(() => false))) return any;
   return null;
+}
+
+/**
+ * Fallback when no visible match exists (from the OpenAI Agents React actions): a match that is in
+ * the DOM but hidden usually sits in an inactive tab panel (React/Angular, Python/TypeScript). Click
+ * the tab that controls that panel, the way a reader would, so the highlight isn't silently skipped.
+ * Returns true if a tab was clicked. Runs only on the not-found path, so found evidence is unchanged.
+ */
+async function revealHiddenMatch(page: Page, text: string): Promise<boolean> {
+  const tabIndex = await page
+    .evaluate((needle) => {
+      const want = needle.replace(/\s+/g, ' ').trim();
+      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+      for (const panel of panels) {
+        if (!(panel.textContent ?? '').replace(/\s+/g, ' ').includes(want)) continue;
+        const r = (panel as HTMLElement).getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) continue; // already visible
+        const id = panel.getAttribute('id');
+        const labelled = panel.getAttribute('aria-labelledby');
+        const tab =
+          (id && document.querySelector(`[role="tab"][aria-controls="${CSS.escape(id)}"]`)) ||
+          (labelled && document.getElementById(labelled));
+        if (tab) return Array.from(document.querySelectorAll('[role="tab"]')).indexOf(tab);
+      }
+      return -1;
+    }, text)
+    .catch(() => -1);
+  if (tabIndex < 0) return false;
+  const tab = page.locator('[role="tab"]').nth(tabIndex);
+  if (!(await tab.isVisible().catch(() => false))) return false;
+  console.log(`   🗂️ Evidence is behind a tab: clicking "${(await tab.innerText().catch(() => '')).trim()}"`);
+  await wheelIntoView(page, tab);
+  const box = await tab.boundingBox().catch(() => null);
+  if (!box) return false;
+  await humanGlide(page, box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await sleep(1200);
+  return true;
 }
 /**
  * Where the wheel scrolls the doc page itself. docs.copilotkit.ai scrolls a full-height <div>, not

@@ -6,7 +6,7 @@
  "additionalProperties": false,
  "properties": {
   "framework": {"type": "string", "description": "e.g. LangGraph JS, Google Antigravity"},
-  "ui": {"enum": ["react", "vue", "angular"]},
+  "ui": {"enum": ["react", "vue", "angular", "react-native"]},
   "repo": {"type": "string", "description": "workspace folder, e.g. LangGraph-react"},
   "docBase": {"type": "string", "format": "uri", "description": "prefix for page docPath, ends with /"},
   "versions": {"type": "object", "additionalProperties": {"type": "string"}, "description": "package -> version from FINDINGS.md Stack: line; @copilotkit/* go in the hard-failure block"},
@@ -58,6 +58,7 @@
      "status": {"enum": ["✅", "⚠️", "❌", "N/A", "–", "python-only"]},
      "findings": {"type": "array", "items": {"type": "integer"}, "description": "FINDINGS.md numbers of the repo"},
      "notes": {"type": "array", "items": {"type": "string"}, "description": "one line each (Issue: / Note: / Minor Issue: / 1) ...); `code` marks are stripped on render"},
+     "finding": {"$ref": "#/$defs/finding"},
      "block": {
       "type": ["object", "null"],
       "description": "hard-failure block (team style)",
@@ -74,7 +75,8 @@
         "loom": {"type": ["string", "null"], "pattern": "^https://www\\.loom\\.com/share/[0-9a-f]{32}$"},
         "narration": {"type": ["string", "null"], "description": "voice script path (workspace-relative) or null"},
         "filmed": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "YYYY-MM-DD the clip behind `loom` was filmed/uploaded; CI scope=auto re-films a working page when this is missing or 4+ days old"},
-        "pendingVideo": {"type": "string", "description": "migration hint: recorder clip name still expected"}
+        "pendingVideo": {"type": "string", "description": "migration hint: recorder clip name still expected"},
+        "finding": {"$ref": "#/$defs/finding", "description": "only on a page filmed in several clips: this clip's finding (set `page`)"}
        }
       }
      },
@@ -87,6 +89,20 @@
       }
      }
     }
+   }
+  }
+ },
+ "$defs": {
+  "finding": {
+   "type": "object", "additionalProperties": false,
+   "description": "the finding a ❌/⚠️ clip shows; read by autorecorder/core/findings.ts (exported to the recorder as FINDING_NOTES / FINDING_EVIDENCE / KNOWN_ISSUE)",
+   "properties": {
+    "level": {"enum": [1, 2], "description": "1 = full finding clip; 2 = already reported (KNOWN_ISSUE: no highlight, no Notepad)"},
+    "page": {"type": "string", "description": "recorder page id, only when it differs from the page's id"},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["text"], "additionalProperties": false,
+      "properties": {"text": {"type": "string", "description": "on the RENDERED doc page"}, "caption": {"type": "string", "description": "recorder log only"}, "clickTab": {"type": "string"}}}},
+    "note": {"type": "array", "items": {"type": "string"}, "description": "Notepad note, one line each, written plainly"},
+    "docOnly": {"type": "boolean", "description": "doc-only finding: no demo evidence expected"}
    }
   }
  }

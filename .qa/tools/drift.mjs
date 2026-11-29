@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Doc drift check: what changed in the live docs since doc-snapshot/, and which pages to hold.
-// Rules for acting on each kind of change: 2-shared/instructions/DRIFT.md.
+// Rules for acting on each kind of change: 2-shared/rules/packs/drift.md.
 //
 // CI (plan job, before recording):
 //   node .qa/tools/drift.mjs --out=drift [--recorder=recorder-pages.json] [--pages=a,b,c]

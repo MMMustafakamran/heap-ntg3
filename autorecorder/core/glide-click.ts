@@ -1,6 +1,6 @@
 import { type Locator, type Page } from 'playwright';
-import { humanClick, humanGlide, sleep } from '../core/overlays/cursor';
-import { describe, tracked } from '../core/timeline';
+import { humanClick, humanGlide, sleep } from './overlays/cursor';
+import { describe, tracked } from './timeline';
 
 /**
  * Glide the on-screen cursor to an element and click it, the way the other

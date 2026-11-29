@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Narrate a recorded QA clip in the owner's cloned voice (Fish Audio), CI-ready.
 
-Rules for the script text: instructions/VOICE.md.
+Rules for the script text: rules/packs/voice.md.
 
 Subcommands
   fit     <script> <timeline> [--clip C] [--audio-dir D]     slot/duration report, writes <clip>.fit.json
@@ -511,6 +511,10 @@ def cmd_mix(a):
     filters.append(f"anoisesrc=color=brown:amplitude=0.07:duration={total:.2f}:sample_rate=48000:seed=7,"
                    f"highpass=f=60,lowpass=f=1000,volume=0.9[fan]")
     filters.append(f"sine=frequency=110:duration={total:.2f}:sample_rate=48000,volume=0.012[hum]")
+    # Mic floor (owner, 2026-11-23): an always-on headset-mic hiss across the whole clip, so the mic
+    # sounds open the entire time, not only under the voice lines. ~15 dB under the voice, steady.
+    filters.append(f"anoisesrc=color=pink:amplitude=0.16:duration={total:.2f}:sample_rate=48000:seed=3,"
+                   f"highpass=f=150,lowpass=f=6000[hiss]")
     filters.append("".join(f"[v{k}]" for k in range(n)) + f"amix=inputs={n}:normalize=0[voice]")
     # --natural: put the voice in the same room as the room tone: headset/laptop-mic band
     # (cut lows and the airy top), a little presence, light compression, a small-room echo.
@@ -528,10 +532,10 @@ def cmd_mix(a):
         make_foley(ev, total, foley_wav)
         extra = ["-i", foley_wav]
         filters.append(f"[{n + 1}:a]aformat=sample_rates=48000:channel_layouts=mono,volume=0.8[fx]")
-        filters.append("[vn][fan][hum][fx]amix=inputs=4:normalize=0,aresample=48000,"
+        filters.append("[vn][fan][hum][hiss][fx]amix=inputs=5:normalize=0,aresample=48000,"
                        "aformat=sample_rates=48000:channel_layouts=stereo[aout]")
     else:
-        filters.append("[vn][fan][hum]amix=inputs=3:normalize=0,aresample=48000,"
+        filters.append("[vn][fan][hum][hiss]amix=inputs=4:normalize=0,aresample=48000,"
                        "aformat=sample_rates=48000:channel_layouts=stereo[aout]")
     cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-i", a.clip, *extra, "-filter_complex", ";".join(filters),
            "-map", f"{n}:v", "-map", "[aout]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",

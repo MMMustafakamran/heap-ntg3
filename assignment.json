@@ -118,6 +118,25 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "evidence": [
+     {
+      "text": "AGENT_REGISTRY = build_registry()",
+      "caption": "Backend is a fragment: build_registry is never defined; _common.py has no imports or constants (FINDINGS.md #1)"
+     },
+     {
+      "text": "Expose the selected backend through Copilot Runtime",
+      "caption": "Runtime step is only this callout; no Node runtime server or start command for Angular, the runtime guide loops back here"
+     }
+    ],
+    "note": [
+     "page says connect the antigravity backend then run backend runtime and angular app and chat works",
+     "following just the page theres nothing to run, chat only answers on a backend and runtime i put together myself",
+     "backend snippet is a fragment,no imports no constants and build_registry is never defined",
+     "and theres no node runtime server or start command for angular,the runtime guide just loops back to the quickstart"
+    ]
    }
   },
   {
@@ -200,6 +219,15 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "note": [
+     "page says the mic button shows in the composer once the runtime has a transcription service",
+     "no mic shows up, info says audiofiletranscriptionenabled false",
+     "the voice backend setup link just points back to this same page at #backend and theres no such section",
+     "no transcriptionservice code anywhere so u cant set it up from the page"
+    ]
    }
   },
   {
@@ -285,6 +313,21 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "evidence": [
+     {
+      "text": "await this.copilotKit.core.runAgent({ agent });",
+      "caption": "ng serve fails TS2739 on this line with today packages: @copilotkit/angular 0.6.0 pins @ag-ui/client 1.0.2, core 1.89.0 uses 1.0.5 (FINDINGS.md #14)"
+     }
+    ],
+    "note": [
+     "page says call copilotKit.core.runAgent with the agent and the headless chat sends ur message",
+     "with todays install ng serve wont even compile,ts2739 type abstractagent is missing _threadId maxEnforcedEntries",
+     "angular 0.6.0 pins ag-ui client 1.0.2 exact but core 1.89 uses 1.0.5,so u get two copies of abstractagent",
+     "the runAgent line straight from the page is what breaks,i had to cast it to get the rest of the app building"
+    ]
    }
   },
   {
@@ -313,6 +356,14 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "note": [
+     "page says the drawer lists and switches conversations or shows its locked state when threads isnt available",
+     "drawer renders as an empty panel, no list no locked state, chat squeezed next to it",
+     "runtime has no thread list endpoint and page never says what has to serve it"
+    ]
    }
   },
   {
@@ -341,6 +392,15 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "note": [
+     "page says injectthreads gives u the saved conversations for a custom list",
+     "after chatting on agent support the list only shows the new conversation button, no threads",
+     "runtime info says thread list false, page doesnt say what backend or platform provides the list",
+     "had to add selectedthreadid myself,page never defines it"
+    ]
    }
   },
   {
@@ -449,6 +509,15 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "note": [
+     "page says pass your catalog thru provideCopilotKit a2ui and the chat renders your catalog components",
+     "asked for a flight card and only got a plain text reply,no a2ui surface at all",
+     "the config uses productCatalog which is never defined,catalog snippets also use dynamicString AcmeBadge PanelComponent with no imports",
+     "page itself says without a catalog a2ui stays off,so as written theres nothing to render with"
+    ]
    }
   },
   {
@@ -475,6 +544,15 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "note": [
+     "page says add provideMCPApps and the chat renders the app resources an mcp server returns",
+     "added it exactly,asked for an app and the agent just says no mcp app tool is available",
+     "page never says which mcp server to use or where to connect it,runtime config isnt shown either",
+     "only the browser provider is on the page so nothing can ever return an app"
+    ]
    }
   },
   {
@@ -506,6 +584,21 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "evidence": [
+     {
+      "text": "object opts the frontend into the built-in sandboxed",
+      "caption": "Only the frontend config is shown; the runtime openGenerativeUI flag that turns it on is never shown"
+     }
+    ],
+    "note": [
+     "page says add openGenerativeUI and the agent streams sandboxed ui into the chat",
+     "asked for 3 filter buttons,agent says it generated the ui above but no sandbox iframe ever shows,just text",
+     "page only shows the frontend config",
+     "the runtime openGenerativeUI flag that actually turns it on is never shown so nothing sandboxed renders"
+    ]
    }
   },
   {
@@ -537,6 +630,21 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "evidence": [
+     {
+      "text": "then ask the agent for the current priority",
+      "caption": "Agent never sees agent.setState state: Antigravity needs experimental_app_state=True + a get_shared_state prompt, never shown"
+     }
+    ],
+    "note": [
+     "page says click mark high priority then ask the agent and it answers high",
+     "panel shows priority high but the agent never answers,run ends with no reply",
+     "agent never sees state from agent.setState",
+     "antigravity needs experimental_app_state true plus a prompt to call get_shared_state,angular page never shows that"
+    ]
    }
   },
   {
@@ -568,6 +676,21 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "evidence": [
+     {
+      "text": "connectAgentContext(() => ({",
+      "caption": "Values never reach the agent: needs experimental_app_context=True + a get_app_context instruction, never shown"
+     }
+    ],
+    "note": [
+     "page says connectAgentContext sends app values like name and timezone to the agent",
+     "clicked use london time and asked,the agent never answers,no reply at all",
+     "values never reach the agent",
+     "antigravity needs experimental_app_context true and an instruction to call get_app_context,never shown on the page"
+    ]
    }
   },
   {
@@ -626,6 +749,25 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "evidence": [
+     {
+      "text": "When the backend agent pauses for input",
+      "caption": "No Antigravity backend that pauses is shown or linked"
+     },
+     {
+      "text": "injectInterrupt<ReviewRequest>(\"default\")",
+      "caption": "So the default agent never interrupts and this never fires"
+     }
+    ],
+    "note": [
+     "page says when the backend agent pauses injectInterrupt gives u the pending decision",
+     "following the page the interrupt doesnt complete the way the page says",
+     "no antigravity backend that pauses is shown or linked anywhere,default agent never pauses",
+     "i had to write my own interrupt agent just to try it"
+    ]
    }
   },
   {
@@ -657,6 +799,21 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "evidence": [
+     {
+      "text": "When the backend agent emits an AG-UI interrupt",
+      "caption": "No Antigravity interrupt backend is shown or linked, so nothing appears"
+     }
+    ],
+    "note": [
+     "page says when the backend emits an interrupt the agent store holds the pending decision",
+     "following the page nothing appears,no pending decision",
+     "no antigravity interrupt backend is shown or linked",
+     "had to write my own interrupt agent to see approve and reject"
+    ]
    }
   },
   {
@@ -710,6 +867,15 @@
     "verdict": null,
     "approvedAt": null,
     "by": null
+   },
+   "finding": {
+    "level": 1,
+    "note": [
+     "page says pip install ag-ui-antigravity google-antigravity then run subagents.py",
+     "subagents.py imports httpx at the top so the server crashes,modulenotfound no module named httpx",
+     "frontend part is a fragment,readDelegations subAgentRendererConfig SubAgentName never defined",
+     "had to add httpx and write the delegation log myself,then the sub agents run"
+    ]
    }
   },
   {

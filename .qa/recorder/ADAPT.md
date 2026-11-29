@@ -3,8 +3,8 @@
 **Read this file before changing anything. Follow it in order.**
 
 You are adapting a working screen-recording suite from one CopilotKit
-integration to another. It currently records **Microsoft Agent Framework
-(Python) + React**. The target might be `ms-agent-dotnet`, `agno`, `langgraph`,
+integration to another. Start from the repo `registry.json` names as the template
+for your frontend. The target might be `ms-agent-dotnet`, `agno`, `langgraph`,
 an Angular frontend, or anything else CopilotKit documents.
 
 The suite arrives **working**. You are editing a reference implementation, not
@@ -39,7 +39,7 @@ do not describe the port as complete.
 | `config/selectors.config.ts` | **Yes** | How to find the chat surface in this frontend |
 | `actions/*.action.ts` | **Yes** | What to do on a page that needs more than "send a prompt" |
 | `actions/index.ts` | **Yes** | Which handler serves which page id |
-| `core/**` | **No** | Engine, IDE simulator, overlays, cursor, doctor |
+| `core/**` | **No** | Engine, IDE simulator, overlays, cursor, doctor. Generated from `2-shared/qa-kit/recorder/core/` by sync; change it there |
 | `cli.ts` | **No** | Argument parsing and the run summary |
 
 **Do not edit `core/`.** It contains no framework-specific knowledge — every
@@ -186,34 +186,17 @@ for the demo route to respond and for `chatReady` to be visible, then hands over
 but client chunks are compiled lazily, so the input can be on screen with nothing
 wired to it. Typing then goes nowhere: the characters land, the submit does not
 fire, and the page fails as "agent never responded" while looking perfectly fine
-on video. `actions/page-ready.ts` closes this: `waitForPageReady` (called once for
+on video. `core/page-ready.ts` closes this: `waitForPageReady` (called once for
 every page in `executePageAction`) waits for `document.readyState`, a DOM-stability
 window, an input that is genuinely enabled, and the warmed endpoint above.
 `waitForDomSettled` is the lighter half, for handlers that remount a chat
 mid-run — a tab switch has exactly the same problem as first load.
 
-That file is framework-agnostic on purpose and **belongs in `core/`**; it lives in
-`actions/` only because `core/` is frozen. Every repo using this suite has the
-same gap, so promote and port it. The same applies to `actions/error-console.ts`
-— see below.
-
 **Some demos are supposed to fail, and that is worth recording.** A page can be
-broken for a reason outside the repo — a missing backend capability, an
-unimplemented upstream feature — and there the honest recording is the failure,
-not a video that stops just before it. `actions/error-console.ts` collects what
-the browser reports during a run (`console` errors, page errors, failed requests,
-minus the usual dev-server noise) and then opens a console across the bottom of
-the page to show it, so the video shows the feature *and* the reason it stopped.
-
-That console is drawn into the page on purpose. Playwright records the viewport,
-not the browser's own UI, so real DevTools would be invisible on video — pressing
-F12 gets you a recording in which nothing happens. The chrome around it is
-simulated the way VS Code and the taskbar already are; every line inside it is
-something the browser actually reported.
-
-Guard it the way the handlers here do: only open the console when something was
-actually reported, and still fail the page when it neither answers nor errors —
-otherwise this becomes a way to make genuine breakage look intentional.
+broken for a reason outside the repo, and there the honest recording is the failure.
+Nothing is drawn onto the page to explain it (AUTORECORDER §1): a failed take ends on
+the real terminal of the server that printed the error, and the explanation goes in
+Notepad. Still fail the page when it neither answers nor errors.
 
 **Pages that replace the message view.** A page that swaps in a custom message
 component renders none of CopilotKit's classes, so detection finds nothing and

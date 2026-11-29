@@ -33,7 +33,7 @@
 import { type Page } from 'playwright';
 import { PROJECT } from '../config/project.config';
 import { SELECTORS } from '../config/selectors.config';
-import { sleep } from '../core/overlays/cursor';
+import { sleep } from './overlays/cursor';
 
 export interface ReadyOptions {
   /** Give up after this long and continue anyway. */
