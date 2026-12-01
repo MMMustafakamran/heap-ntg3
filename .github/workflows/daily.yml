@@ -385,10 +385,7 @@ jobs:
           key: ffmpeg-static-linux64-v1
       - name: Install ffmpeg/ffprobe on PATH
         run: |
-          if [ ! -x ~/ffmpeg-static/ffprobe ]; then
-            mkdir -p ~/ffmpeg-static
-            curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz               | tar -xJ --strip-components=1 -C ~/ffmpeg-static
-          fi
+          bash .qa/tools/get-ffmpeg.sh
           echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
 
       - name: Record
@@ -420,10 +417,7 @@ jobs:
         if: always()
         run: |
           set +e
-          if [ ! -x ~/ffmpeg-static/ffmpeg ]; then
-            mkdir -p ~/ffmpeg-static
-            curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz               | tar -xJ --strip-components=1 -C ~/ffmpeg-static
-          fi
+          bash .qa/tools/get-ffmpeg.sh
           export PATH="$HOME/ffmpeg-static:$PATH"
           python -m pip install -q numpy
           python .qa/tools/ci_post.py --checks-only --videos autorecorder/videos --out out/run             || echo "::warning::shard checks failed; the report job checks these clips itself"
@@ -637,11 +631,7 @@ jobs:
       - name: Install ffmpeg (static build, cached) + numpy
         run: |
           set -euo pipefail
-          if [ ! -x ~/ffmpeg-static/ffmpeg ]; then
-            mkdir -p ~/ffmpeg-static
-            curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
-              | tar -xJ --strip-components=1 -C ~/ffmpeg-static
-          fi
+          bash .qa/tools/get-ffmpeg.sh
           echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
           python -m pip install -q numpy
           ~/ffmpeg-static/ffmpeg -version | head -1
