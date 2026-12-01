@@ -64,3 +64,18 @@ Never 3000 / 8000 (QA-RULES §4). A new repo takes a free block and is added to 
 |  | 8158 | page agents |
 |  | 8159 | Gemini key/model pool |
 |  | 8160 | emulator screen mirror (recorder frontendUrl) |
+| heap-lgp4 (`langgraph-python/react-native`) | 8310 | Metro (React Native dev server); the debug app reaches it at 10.0.2.2:8310 |
+|  | 8311 | quickstart Copilot Runtime (MyCopilotApp/server.ts) |
+|  | 8312 | page runtimes (MyCopilotApp/runtime/pages-server.ts), one per guide page with an agent |
+|  | 8313 | Python agent server (backend/agent_server.py) |
+|  | 8319 | emulator screen mirror (recorder frontendUrl) |
+| heap-dpg4 (`deepagents/react-native`) | 8320 | Metro (React Native dev server); the debug app reaches it at 10.0.2.2:8320 |
+|  | 8321 | quickstart Copilot Runtime (MyCopilotApp/server.ts) |
+|  | 8322 | page runtimes (MyCopilotApp/runtime/pages-server.ts), one per guide page with an agent |
+|  | 8323 | Deep Agents server (langgraph dev, backend/langgraph.json) |
+|  | 8329 | emulator screen mirror (recorder frontendUrl) |
+| heap-asp4 (`agent-spec/react-native`) | 8330 | Metro (React Native dev server); the debug app reaches it at 10.0.2.2:8330 |
+|  | 8331 | quickstart Copilot Runtime (MyCopilotApp/server.ts) |
+|  | 8332 | page runtimes (MyCopilotApp/runtime/pages-server.ts), one per guide page with an agent |
+|  | 8333 | Agent Spec agent server (backend/) |
+|  | 8339 | emulator screen mirror (recorder frontendUrl) |
