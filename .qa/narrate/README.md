@@ -42,7 +42,7 @@ byte-identical to the original `narrate.py` with the wav (both via `voice.json` 
   occurrence, `label#n` = nth (1-based).
 - **Timeline** `{clip, marks:[{t, label}]}` (v1) or v2 (`schema:2`, plus `checkpoints`,
   `keyframes`, `durationS`). Only `marks` and `durationS` are read.
-- **Clip** `.webm` as recorded.
+- **Clip** `.webm` as recorded, or `.mp4` (H.264). CI writes every clip as mp4 (`ci_post --shrink`; ❌/⚠️ at crf 20); `mix` then copies an H.264 clip's video unchanged into the narrated mp4, so CI drops the raw ❌/⚠️ clip and a re-mix takes `narration/<clip>.narrated.mp4` as the clip (its old voice is not used).
 
 A line's slot runs from its mark to the next mark (the last one to the clip end). The voice starts
 0.6 s after the mark.

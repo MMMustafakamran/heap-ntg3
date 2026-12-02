@@ -14,7 +14,7 @@ Background heuristics: `qa-kit/checks/haiku-review-notes.md`.
 ## REVIEW §1. Where this sits
 CI (no LLM): hold pages whose doc changed and resolve today's package versions (DRIFT) → record the other pages → re-attach saved narration to expected-failure clips at the new
 marks (fit check flags lines that no longer fit) → `qa-kit/checks` → upload the run artifact.
-Locally: Claude Code downloads the artifact and splits the clips 5 per Haiku agent (this brief)
+Locally: Claude Code downloads the run (`qa-kit/tools/fetch_run.py`) and splits the clips 5 per Haiku agent (this brief)
 → Claude Code applies the verdicts (owner reviews afterwards) → clips go to `3-output/<date>/deliver/` → Loom links → HTML report.
 
 ## REVIEW §2. Inputs per clip

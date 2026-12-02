@@ -700,8 +700,10 @@ def build_clip(clip, run_dir, repo, sections, out_dir, post_upload, run_label):
     marks = tl.get("marks") or []
     cps = tl.get("checkpoints") or []
     webm = os.path.join(vid, clip + ".webm")
-    if not os.path.exists(webm):  # non-narrated clips arrive as H.264 mp4 (ci_post --shrink)
+    if not os.path.exists(webm):  # clips arrive as H.264 mp4 (ci_post --shrink)
         webm = os.path.join(vid, clip + ".mp4")
+    if not os.path.exists(webm):  # a ❌/⚠️ raw clip is dropped once its narrated mp4 holds the same video
+        webm = os.path.join(run_dir, "narration", clip + ".narrated.mp4")
     dur = tl.get("durationS") or ffprobe_dur(webm) or 0
     events = []
     for line in (rd(os.path.join(vid, clip + ".events.jsonl"), "") or "").splitlines():

@@ -5,14 +5,15 @@ Usage:
                     [--all] [--manifest-out PATH] [--apply]
 
 - Clips come from the links of reachable pages in the given assignments (default: out/*.assignment.json).
-- Per clip, a narrated <clip>.mp4 in any --from dir wins over <clip>.webm; within a kind, --from order wins.
-  Dirs are not searched recursively (so e.g. LangGraph-upload/_not-for-upload is never picked up).
+- Per clip: <clip>.narrated.mp4 (in a --from dir or its narration/) wins, then <clip>.mp4, then <clip>.webm;
+  within a kind, --from order wins. ❌/⚠️ pages only take a file with audio (CI's raw clips are mp4 too).
+  Dirs are not searched recursively beyond narration/ (so e.g. _not-for-upload is never picked up).
 - Files are named <clip>.<ext>: Loom uses the file name as the video title, which loom-match.md relies on.
 - Only clips that still need upload (no Loom URL) are copied, unless --all. The manifest lists every clip.
 - --only-approved: only pages whose review.verdict is "approved"; any paths given are added to the assignments.
 - Dry run by default (prints the plan, writes nothing except --manifest-out). --apply copies and writes manifest.json.
 """
-import argparse, glob, hashlib, json, os, shutil, sys
+import argparse, glob, hashlib, json, os, shutil, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import WS, HERE, load, iter_links
@@ -26,9 +27,25 @@ def sha256(path):
     return h.hexdigest()
 
 
-def find(clip, dirs):
-    hits = [os.path.join(d, clip + ext) for ext in ('.mp4', '.webm') for d in dirs
-            if os.path.isfile(os.path.join(d, clip + ext))]
+def has_audio(path):
+    try:
+        out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
+                              '-of', 'csv=p=0', path], capture_output=True, text=True).stdout
+    except OSError:
+        return False
+    return bool(out.strip())
+
+
+def find(clip, dirs, narrated=False):
+    """Candidates in preference order: <clip>.narrated.mp4 (in a dir or its narration/), then <clip>.mp4,
+    then <clip>.webm. narrated=True (❌/⚠️ pages): only files with an audio stream, so a raw clip, which CI
+    now also writes as <clip>.mp4, is never delivered in place of the voiced one."""
+    names = [os.path.join(d, clip + '.narrated.mp4') for d in dirs]
+    names += [os.path.join(d, 'narration', clip + '.narrated.mp4') for d in dirs]
+    names += [os.path.join(d, clip + ext) for ext in ('.mp4', '.webm') for d in dirs]
+    hits = [p for p in names if os.path.isfile(p)]
+    if narrated:
+        hits = [p for p in hits if p.endswith('.narrated.mp4') or has_audio(p)]
     return hits
 
 
@@ -55,11 +72,12 @@ def main():
             if args.only_approved is not None and (p.get('review') or {}).get('verdict') != 'approved':
                 continue
             clip = l.get('clip')
-            hits = find(clip, args.dirs) if clip else []
+            hits = find(clip, args.dirs, narrated=p.get('status') in ('❌', '⚠️')) if clip else []
             src = hits[0] if hits else None
             e = {'clip': clip, 'repo': a['repo'], 'page': p['id'], 'status': p['status'],
                  'source': os.path.relpath(src, WS).replace('\\', '/') if src else None,
-                 'file': os.path.basename(src) if src else None,
+                 # Loom titles the video with the file name: always <clip>.<ext>, never <clip>.narrated.mp4
+                 'file': clip + os.path.splitext(src)[1] if src else None,
                  'sha256': sha256(src) if src else None,
                  'needs_upload': not l.get('loom'), 'loom': l.get('loom'),
                  'alternatives': [os.path.relpath(h, WS).replace('\\', '/') for h in hits[1:]]}

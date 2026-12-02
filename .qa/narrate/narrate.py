@@ -151,6 +151,18 @@ def probe_dur(p):
     return float(subprocess.check_output(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]).strip())
 
+def video_codec(p):
+    try:
+        return subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                        "stream=codec_name", "-of", "csv=p=0", p], text=True).strip()
+    except (subprocess.CalledProcessError, OSError):
+        return ""
+
+# Video of the narrated mp4. An H.264 clip (CI's ci_post --shrink, or a narrated mp4 given back as the
+# clip for a re-mix) is copied as is: no second encode, so the narrated mp4 keeps the raw clip's
+# quality and CI can drop the raw clip (ci_post). Any other clip (a webm) is encoded at crf 28.
+MIX_X264 = ["-c:v", "libx264", "-preset", "faster", "-tune", "stillimage", "-crf", "28", "-pix_fmt", "yuv420p"]
+
 AUDIO_EXTS = (".mp3", ".wav")   # cache lookup order: mp3 preferred, wav still read
 MP3_BITRATE = os.environ.get("NARRATE_MP3_BITRATE", "192k")
 
@@ -213,8 +225,11 @@ def resolve(marks, key):
 
 def find_clip(clip_name, timeline_p):
     d = os.path.dirname(os.path.abspath(timeline_p))
-    # The recording is <clip>.webm, or <clip>.mp4 when the recorder encodes H.264 (AUTORECORD_CODEC).
+    # The recording is <clip>.webm, or <clip>.mp4 (H.264: AUTORECORD_CODEC or CI's ci_post --shrink).
+    # A CI run drops a ❌/⚠️ raw clip once its narrated mp4 holds the same video: narration/<clip>.narrated.mp4.
     cands = [os.path.join(d, clip_name + ext) for ext in (".webm", ".mp4")]
+    cands += [os.path.join(d, clip_name + ".narrated.mp4"),
+              os.path.join(os.path.dirname(d), "narration", clip_name + ".narrated.mp4")]
     roots = [os.environ["NARRATE_ROOT"]] if os.environ.get("NARRATE_ROOT") else _workspace_candidates()[:4]
     for r in roots:
         for ext in (".webm", ".mp4"):
@@ -542,8 +557,8 @@ def cmd_mix(a):
         filters.append("[vn][fan][hum][hiss]amix=inputs=4:normalize=0,aresample=48000,"
                        "aformat=sample_rates=48000:channel_layouts=stereo[aout]")
     cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-i", a.clip, *extra, "-filter_complex", ";".join(filters),
-           "-map", f"{n}:v", "-map", "[aout]", "-c:v", "libx264", "-preset", "faster", "-tune", "stillimage", "-crf", "28",
-           "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "160k", "-t", f"{total:.2f}", a.out]
+           "-map", f"{n}:v", "-map", "[aout]", *(["-c:v", "copy"] if video_codec(a.clip) == "h264" else MIX_X264),
+           "-movflags", "+faststart", "-c:a", "aac", "-b:a", "160k", "-t", f"{total:.2f}", a.out]
     try:
         subprocess.run(cmd, check=True)
     finally:
