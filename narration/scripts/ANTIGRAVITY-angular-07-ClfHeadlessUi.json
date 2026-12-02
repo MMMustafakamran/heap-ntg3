@@ -1,34 +1,38 @@
 {
  "clip": "ANTIGRAVITY-angular-07-ClfHeadlessUi",
- "page": "clf-headless-ui",
  "segments": [
   {
    "at": "doc",
-   "text": "Ok so this is the Headless UI page for Google Antigravity with Angular, and I'm reporting a problem on this page."
+   "text": "Alright, the Headless UI page, Google Antigravity with Angular, and it breaks for me."
   },
   {
    "at": "evidence",
-   "text": "So this is the problem, umm, this run agent line from the page doesn't compile with the packages you get today."
+   "text": "This run agent line, umm, straight from the page, doesn't build with today's packages."
   },
   {
    "at": "ide",
-   "text": "This is my project, I've implemented the exact code from the doc."
+   "text": "This is my app, the page's code is in there."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. The headless chat should load and send messages, but the Angular dev server fails to compile, with a type error on run agent."
+   "text": "Ok, let's see it."
+  },
+  {
+   "at": "action",
+   "text": "I'm putting the page's line back exactly as it's written."
+  },
+  {
+   "at": "error",
+   "text": "And the app fails to compile, a type error right on that line."
   },
   {
    "at": "notepad",
-   "text": "So basically, the Angular package pins an older AG-UI client than CopilotKit core, so you end up with two copies of the agent type."
+   "text": "So the headless chat should just send your message, but the packages pull in two versions of the agent type, and the page's own line breaks the build."
   },
   {
    "at": "+",
-   "text": "And the exact line from the page is what breaks the build."
-  },
-  {
-   "at": "+",
-   "text": "That's what's breaking here, kindly have it fixed."
+   "text": "Ok, that needs fixing."
   }
- ]
+ ],
+ "page": "clf-headless-ui"
 }

@@ -23,6 +23,7 @@ Append-only log of when the owner decided what. The rule files state current beh
 | 2026-11-13 | REVIEW §5 | missing segment Full ❌/⚠️ finding clip (level 1) missing one of: doc with evidence (drag-select) → ide → demo → Notepad. Added code check only for code that had to be add… |
 | 2026-11-13 | REVIEW §9 | ## Acting on the verdicts |
 | 2026-11-13 | WORKFLOW permissions | Agents may create both repos above, set the main repo's CI secrets with python 4-private/set-secrets.py <repo> (prints only ok/FAIL), push, dispatch CI, upload clips to L… |
+| 2026-12-02 | WORKFLOW repos | Peer repos and `handoff.sh` retired: the old `copilotkit-<fw>-<ui>` peers were removed. The shared pipeline repo (`CopilotkitPeer`) is its own workspace; improvements are ported to it by hand, one commit's diff at a time. |
 | 2026-11-14 | REPORT §0 | ## A new Google Doc every day |
 | 2026-11-18 | AUTORECORDER §0 | A CI run with mode=probe (--health --warm --repeat 1 --retry-fail 1, probe-summary.md in the run) counts as probe evidence, same as a local probe. |
 | 2026-11-18 | QA-RULES §8b | Report the block once, on the quickstart row only. Guide rows are no longer marked ❌ Blocked: … / Tested anyway on a setup built by hand…: each page shows its own status,… |
@@ -65,6 +66,7 @@ Append-only log of when the owner decided what. The rule files state current beh
 | 2026-11-25 | REVIEW §5 | missing segment Full ❌/⚠️ finding clip (level 1) missing one of: doc with evidence (drag-select) → ide → demo → Notepad. Added code check only for code that had to be add… |
 | 2026-11-25 | VOICE §4 | added / added#n "This part wasn't on the page…", one per added block 3 |
 | 2026-11-27 | AUTORECORDER §4 | Run end from the network core/run-watch.ts reads the run POST's stream (AG-UI RUN_FINISHED / RUN_ERROR, or the response ending) and logs run-started / run-finished / run-… |
+| 2026-12-02 | VOICE §4 | Finding clips get ~7-9 lines tied to on-screen moments (`action`, `sent`/`waiting`, `result` marks); the problem is said at `result`, never at `demo`; each script is written fresh, no fixed sentences. |
 | 2026-11-28 | AUTORECORDER §1 | Terminal only when it shows the error. A failed take ends on a terminal only when a server this take touched printed an error during the take (or crashed): a compile erro… |
 
 ## Dropped from the rule text when the rules were split (V2)

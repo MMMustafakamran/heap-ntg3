@@ -1,34 +1,42 @@
 {
  "clip": "ANTIGRAVITY-angular-16-SharedState",
- "page": "shared-state",
  "segments": [
   {
    "at": "doc",
-   "text": "Ok so this is the Shared State page for Google Antigravity with Angular, and I'm reporting a problem on this page."
+   "text": "This is the Shared State page, Antigravity on Angular, and something's not right."
   },
   {
    "at": "evidence",
-   "text": "So this is the problem, the page says ask the agent for the priority and it answers high."
+   "text": "It says to ask the agent for the current priority and it should answer."
   },
   {
    "at": "ide",
-   "text": "This is my project, I've implemented the exact code from the doc."
+   "text": "So, my project, page code as written."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. After clicking mark high priority, the panel shows high, but the agent never answers, the run just ends with no reply."
+   "text": "Ok, let's start."
+  },
+  {
+   "at": "action",
+   "text": "I'll set the priority to high, then ask the agent what it is."
+  },
+  {
+   "at": "sent",
+   "text": "Alright, umm, waiting."
+  },
+  {
+   "at": "result",
+   "text": "The panel shows high, but the agent never answers."
   },
   {
    "at": "notepad",
-   "text": "So basically, the agent never sees the state the app sets."
+   "text": "So the agent should see the state the app sets, it doesn't, and the Antigravity options it needs for that are nowhere on the page."
   },
   {
    "at": "+",
-   "text": "Antigravity needs the app state option and a prompt to read it, and the page never shows either of those."
-  },
-  {
-   "at": "+",
-   "text": "Alright, that's the issue, kindly sort it out."
+   "text": "So that's the issue, thanks for looking."
   }
- ]
+ ],
+ "page": "shared-state"
 }

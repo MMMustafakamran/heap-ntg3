@@ -7,5 +7,5 @@
 3. **Review:** `python 2-shared/qa-kit/review/day.py 3-output/<date>` first (one sheet + one card per clip, `batches.json`), then Haiku agents review **every** clip, 5 packets per agent, with REVIEW §10 and `qa-kit/review/HAIKU-BRIEF.md`. The supervisor doesn't read packets.
 4. **Act on each verdict:** same as A8 (re-probe 1 run working / 2 failing, edit before refilm). A page that newly fails gets its note + audio, then a refilm. **Every refilmed take gets its own packet + Haiku review before upload, and a status change needs 2/2 agreeing runs**.
 5. **Upload** to Loom only the clips filmed today, same way as A9 (Haiku high, 4–5 clips per agent, main agent checks), overwrite those pages' links, set `links[].filmed`.
-6. **Google Doc:** rebuild the HTML from the committed `assignment.json` files, upload as a **new** Google Doc for the day (REPORT §0). Re-export the peer repos (`handoff.sh <fw>/<ui>`).
+6. **Google Doc:** rebuild the HTML from the committed `assignment.json` files, upload as a **new** Google Doc for the day (REPORT §0).
 7. **Report:** version change yes/no, drift pages and what was applied, status changes, new big bugs, Loom count, doc links.

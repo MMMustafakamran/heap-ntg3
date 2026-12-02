@@ -9,7 +9,7 @@ import {
   snapshotLogOffsets,
   writeFailureLog,
 } from '../core/failure-evidence';
-import { GREP_PATTERN, failureCommands, pickLogs } from '../core/failure-terminal';
+import { failureCommands, pickLogs, searchWord } from '../core/failure-terminal';
 
 test('findAnchor prefers a traceback, then the last error-like line', () => {
   assert.equal(findAnchor(['ok', 'Traceback (most recent call last):', '  File x', 'ValueError: bad']), 1);
@@ -48,37 +48,78 @@ test('long logs are windowed around the anchor, not truncated at the head', () =
   assert.ok(s.omittedBefore > 0);
 });
 
-test('the failure terminal types real commands on the logs this page wrote to', () => {
+test('the failure terminal tails the log holding the error, without idle heartbeat lines, and searches one word', () => {
   const root = mkdtempSync(join(tmpdir(), 'evidence-root-'));
   const logs = join(root, 'logs');
   mkdirSync(logs);
   writeFileSync(join(logs, 'agent-8152.log'), 'boot\n');
   writeFileSync(join(logs, 'vite-5150.log'), 'ready\n');
   writeFileSync(join(logs, 'record.log'), 'recorder output\n');
+  writeFileSync(join(logs, 'logcat.log'), 'device output\n');
   const sources = snapshotLogOffsets(join(root, 'videos'), [logs]);
   assert.deepEqual(sources.map((s) => s.title), ['agent-8152.log', 'vite-5150.log']);
-  writeFileSync(join(logs, 'agent-8152.log'), 'boot\nPOST /runs 404\nError: graph not found\n');
+  writeFileSync(join(logs, 'vite-5150.log'), 'ready\nGET / 200\n');
+  writeFileSync(join(logs, 'agent-8152.log'), 'boot\nPOST /runs 200\nValueError: graph not found\nWorker stats active=0\n');
 
   const picked = pickLogs(sources);
-  assert.deepEqual(picked.logs.map((l) => l.title), ['agent-8152.log']);
   assert.equal(picked.grepLog?.title, 'agent-8152.log');
 
-  const cmds = failureCommands('bash', root, sources);
-  assert.deepEqual(cmds, [
+  assert.deepEqual(failureCommands('bash', root, sources), [
     'ls logs/',
-    'tail -n 25 logs/agent-8152.log',
-    `grep -n -i -E --color=always "${GREP_PATTERN}" logs/agent-8152.log | tail -n 8`,
+    "tail -n 40 logs/agent-8152.log | grep -v 'Worker stats' | tail -n 15",
+    'grep -i error logs/agent-8152.log | tail -n 5',
   ]);
-  const ps = failureCommands('powershell', root, sources);
-  assert.ok(ps[1].startsWith('Get-Content '));
+  assert.deepEqual(failureCommands('powershell', root, sources), [
+    'ls logs',
+    "Get-Content logs\\agent-8152.log -Tail 40 | Select-String -NotMatch 'Worker stats' | select -Last 15",
+    'Select-String error logs\\agent-8152.log | select -Last 5',
+  ]);
 });
 
-test('with no log written during the page, every log is tailed and nothing is grepped', () => {
+test('the search word is the shortest plain word that finds the error line', () => {
+  const root = mkdtempSync(join(tmpdir(), 'evidence-root-'));
+  const logs = join(root, 'logs');
+  mkdirSync(logs);
+  writeFileSync(join(logs, 'agent-8152.log'), 'boot\n');
+  const sources = snapshotLogOffsets(join(root, 'videos'), [logs]);
+  writeFileSync(join(logs, 'agent-8152.log'), 'boot\nPOST /runs 404 Not Found\n');
+  assert.equal(searchWord(sources[0]), '404');
+  writeFileSync(join(logs, 'agent-8152.log'), 'boot\nrequest failed after 3 tries\n');
+  assert.equal(searchWord(sources[0]), 'failed');
+  assert.deepEqual(failureCommands('powershell', root, sources), [
+    'ls logs',
+    'Get-Content logs\\agent-8152.log -Tail 15',
+    'Select-String failed logs\\agent-8152.log | select -Last 5',
+  ]);
+});
+
+test('a second log is tailed only when it holds an error too', () => {
+  const root = mkdtempSync(join(tmpdir(), 'evidence-root-'));
+  const logs = join(root, 'logs');
+  mkdirSync(logs);
+  writeFileSync(join(logs, 'agent-8152.log'), 'boot\n');
+  writeFileSync(join(logs, 'runtime-8151.log'), 'ready\n');
+  writeFileSync(join(logs, 'web-5150.log'), 'ready\n');
+  const sources = snapshotLogOffsets(join(root, 'videos'), [logs]);
+  writeFileSync(join(logs, 'agent-8152.log'), 'boot\nTraceback (most recent call last):\n  File "x"\nValueError: bad\n');
+  writeFileSync(join(logs, 'runtime-8151.log'), 'ready\nPOST /api 200\n');
+  writeFileSync(join(logs, 'web-5150.log'), 'ready\nTypeError: fetch failed\n');
+  assert.deepEqual(failureCommands('bash', root, sources), [
+    'ls logs/',
+    'tail -n 15 logs/agent-8152.log',
+    'tail -n 15 logs/web-5150.log',
+    'grep -i error logs/web-5150.log | tail -n 5',
+  ]);
+});
+
+test('with no error in any log, only the log this page wrote most to is tailed and nothing is searched', () => {
   const root = mkdtempSync(join(tmpdir(), 'evidence-root-'));
   const logs = join(root, 'logs');
   mkdirSync(logs);
   writeFileSync(join(logs, 'a.log'), 'x\n');
   writeFileSync(join(logs, 'b.log'), 'y\n');
-  const cmds = failureCommands('bash', root, snapshotLogOffsets(join(root, 'videos'), [logs]));
-  assert.deepEqual(cmds, ['ls logs/', 'tail -n 25 logs/a.log', 'tail -n 25 logs/b.log']);
+  const sources = snapshotLogOffsets(join(root, 'videos'), [logs]);
+  writeFileSync(join(logs, 'a.log'), 'x\none\n');
+  writeFileSync(join(logs, 'b.log'), 'y\none\ntwo\nthree\n');
+  assert.deepEqual(failureCommands('bash', root, sources), ['ls logs/', 'tail -n 15 logs/b.log']);
 });

@@ -71,7 +71,10 @@ export function muxAudio(videoPath: string, audioPath: string): MuxResult {
   const audioSeconds = ffprobeDuration(audioPath);
   const padding = Math.max(0, audioSeconds - videoSeconds);
 
-  const temp = join(dirname(videoPath), `.muxing-${Date.now()}.webm`);
+  const isMp4 = /[.]mp4$/i.test(videoPath);
+  const temp = join(dirname(videoPath), `.muxing-${Date.now()}.${isMp4 ? 'mp4' : 'webm'}`);
+  const vEnc = isMp4 ? ['-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p'] : ['-c:v', 'libvpx-vp9', '-crf', '32', '-b:v', '0'];
+  const aEnc = isMp4 ? ['-c:a', 'aac', '-b:a', '128k'] : ['-c:a', 'libopus', '-b:a', '128k'];
 
   // Video is stream-copied when it does not need extending, which is seconds
   // rather than minutes for a 1080p clip. Padding needs a filter, and a filter
@@ -81,8 +84,8 @@ export function muxAudio(videoPath: string, audioPath: string): MuxResult {
         '-y', '-i', videoPath, '-i', audioPath,
         '-filter_complex', `[0:v]tpad=stop_mode=clone:stop_duration=${padding.toFixed(2)}[v]`,
         '-map', '[v]', '-map', '1:a',
-        '-c:v', 'libvpx-vp9', '-crf', '32', '-b:v', '0',
-        '-c:a', 'libopus', '-b:a', '128k',
+        ...vEnc,
+        ...aEnc,
         temp,
       ]
     : [
@@ -94,7 +97,7 @@ export function muxAudio(videoPath: string, audioPath: string): MuxResult {
         '-y', '-i', videoPath, '-i', audioPath,
         '-map', '0:v', '-map', '1:a',
         '-c:v', 'copy',
-        '-c:a', 'libopus', '-b:a', '128k',
+        ...aEnc,
         temp,
       ];
 

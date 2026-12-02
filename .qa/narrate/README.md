@@ -59,6 +59,7 @@ python $N rewrite script.json clip.timeline.json --fit clip.fit.json [--out S] [
 python $N all     script.json clip.webm clip.timeline.json out.mp4 [--model sonnet] [--no-rewrite] [--in-place] [--strict]
 python $N import-cache narration/scripts/*.json --from OLD_CACHE_DIR   (one-off; legacy cache already imported)
 python $N tag-pages <repo-root>
+python $N lint <repo-root>... [--max-scripts 3]
 python $N voice-id [--write narration/voice.json]
 ```
 
@@ -75,6 +76,9 @@ All take `--audio-dir D` (except `rewrite`).
   `<repo-root>/assignment.json` whose `links[].clip` or `links[].narration` matches the script's clip
   and writes `"page": <page id>`, so scripts can be looked up by page id. `tts`, `rewrite` and `all`
   take `--page <id>` to set it; an existing `"page"` is kept.
+- **lint**: soft repetition check (VOICE §5): warns on stderr when one normalized sentence (lowercased,
+  punctuation and umm/uh dropped, 3+ words) appears in more than `--max-scripts` (3) of the repo's
+  `narration/scripts/*.json`. Takes repo roots, script dirs or script files. Always exits 0.
 - **tts**: generates only lines missing from the cache (Fish returns wav; it is encoded to
   `<key>.mp3` and the wav is dropped). Retries on 429/5xx.
 - **mix**: same output as the old `voice/narrate.py`: lines at mark + 0.6 s, voice loudnorm

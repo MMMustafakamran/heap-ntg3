@@ -8,6 +8,13 @@ import { setVoiceHeadFloor } from '../voice';
 
 export { beat, sleep };
 
+/** Doc-skim wheel speed: piece size = 18 px x this (env AUTORECORD_SCROLL_SPEED, default 3, 1-4). */
+export const SCROLL_SPEED: number = (() => {
+  const raw = Number(process.env.AUTORECORD_SCROLL_SPEED);
+  if (!Number.isFinite(raw) || raw <= 0) return 3;
+  return Math.min(4, Math.max(1, raw));
+})();
+
 let globalCursorX = 960;
 let globalCursorY = 540;
 
@@ -331,11 +338,11 @@ export function firstCursorMoveS(): number | null {
  * slow start, fast middle, slow end (smaller steps and longer gaps at the
  * ends). The pieces add up to `total` exactly. `send` delivers one piece.
  */
-export async function smoothWheelBurst(total: number, send: (delta: number) => Promise<void>): Promise<void> {
+export async function smoothWheelBurst(total: number, send: (delta: number) => Promise<void>, stepPx = 18): Promise<void> {
   const sign = Math.sign(total);
   const abs = Math.abs(total);
   if (abs < 1) return;
-  const n = Math.max(3, Math.round(abs / 18));
+  const n = Math.max(3, Math.round(abs / stepPx));
   const w: number[] = [];
   for (let k = 0; k < n; k++) {
     const bell = Math.sin((Math.PI * (k + 0.5)) / n); // 0 at the ends, 1 mid-burst
@@ -523,7 +530,7 @@ export async function humanScrollDown(
     const remaining = actualTarget - travelled;
     const share = b === bursts - 1 ? remaining : Math.round((remaining / (bursts - b)) * between(0.75, 1.25));
     if (share > 0) {
-      await smoothWheelBurst(share, tick);
+      await smoothWheelBurst(share, tick, 18 * SCROLL_SPEED);
       travelled += share;
     }
     await pause(readPauseMs, 0.4);
@@ -531,7 +538,7 @@ export async function humanScrollDown(
     // Occasionally lose the line and go back for it.
     if (b > 0 && b < bursts - 1 && chance(0.25)) {
       const back = Math.round(between(60, 140));
-      await smoothWheelBurst(-back, tick);
+      await smoothWheelBurst(-back, tick, 18 * SCROLL_SPEED);
       travelled -= back;
       await pause(500, 0.4);
     }

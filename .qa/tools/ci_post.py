@@ -26,6 +26,11 @@ JOBS = max(2, os.cpu_count() or 2)
 # Shards run the clip checks next to the recording (--checks-only) and upload them here; the
 # report job reuses them instead of decoding every clip again.
 SHARD_CHECKS = "_shard-checks"
+# Storage: clips that are not narrated are re-encoded from Playwright's VP8 webm to H.264 mp4
+# (crf 28, about 4x smaller, code text stays sharp; tested 2026-12-01). ❌/⚠️ clips keep the webm,
+# which the narration mix reads; their narrated mp4 uses the same settings. CLIP_CODEC=webm turns it off.
+SHRINK_X264 = ["-c:v", "libx264", "-preset", "faster", "-tune", "stillimage", "-crf", "28",
+               "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
 
 
 def load_pages(root):
@@ -82,6 +87,8 @@ def narrate(root, videos, out, pages, py):
     def one(job):
         s, clip, row = job
         webm, tl = videos / f"{clip}.webm", videos / f"{clip}.timeline.json"
+        if not webm.exists():  # the recorder's H.264 option writes <clip>.mp4
+            webm = videos / f"{clip}.mp4"
         if not webm.exists() or not tl.exists():
             row["result"] = "not recorded" if not webm.exists() else "no timeline"
             return
@@ -115,9 +122,49 @@ def narrate(root, videos, out, pages, py):
     return rows, None
 
 
+def probe_dur(p):
+    rc, so, _ = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)])
+    try:
+        return float(so.strip())
+    except ValueError:
+        return None
+
+
+def shrink(videos, pages):
+    """<clip>.webm -> <clip>.mp4 (H.264) for every clip whose page is not ❌/⚠️; the webm is removed
+    only once the mp4's duration matches. Returns one line per clip."""
+    if os.environ.get("CLIP_CODEC", "").lower() == "webm":
+        return ["skipped: CLIP_CODEC=webm"]
+    todo = [w for w in sorted(videos.glob("*.webm"))
+            if pages.get(w.stem, {}).get("status") not in NARRATE_STATUSES]
+
+    def one(w):
+        mp4 = w.with_suffix(".mp4")
+        rc, _, se = run(["ffmpeg", "-v", "error", "-y", "-i", str(w), *SHRINK_X264, "-an", str(mp4)])
+        a, b = probe_dur(w), (probe_dur(mp4) if mp4.exists() else None)
+        if rc != 0 or b is None or (a and abs(a - b) > 1.0):
+            mp4.unlink(missing_ok=True)
+            return f"{w.name}: kept webm (encode failed: {tail(se, 1)})"
+        sizes = (w.stat().st_size, mp4.stat().st_size)
+        w.unlink()
+        return f"{w.name}: {sizes[0] / 1e6:.1f} MB -> {mp4.name} {sizes[1] / 1e6:.1f} MB"
+
+    # Each encode is threaded but the VP8 decode is one thread: several at once keeps the cores busy.
+    with ThreadPoolExecutor(max_workers=max(1, JOBS // 2)) as ex:
+        return list(ex.map(one, todo))
+
+
+def clip_files(videos):
+    """One recording per clip: the webm, else the shrunk mp4."""
+    found = {Path(c).stem: c for c in glob.glob(str(videos / "*.webm"))}
+    for c in glob.glob(str(videos / "*.mp4")):
+        found.setdefault(Path(c).stem, c)
+    return [found[k] for k in sorted(found)]
+
+
 def checks(root, videos, out, pages, py, reuse=()):
     batch = root / ".qa" / "checks" / "batch.py"
-    clips = sorted(glob.glob(str(videos / "*.webm")))
+    clips = clip_files(videos)
     if not batch.exists():
         return "_skipped: no `.qa/checks/batch.py`_\n"
     if not clips:
@@ -171,6 +218,8 @@ def main():
     ap.add_argument("--title", default=os.environ.get("GITHUB_REPOSITORY", "QA run"))
     ap.add_argument("--checks-only", action="store_true",
                     help="CI shard: run the clip checks only, into <videos>/_shard-checks (no narration, no summary)")
+    ap.add_argument("--shrink", action="store_true",
+                    help="with --checks-only: then re-encode the non-narrated clips to H.264 mp4 (SHRINK_X264)")
     a = ap.parse_args()
     root, out = a.root.resolve(), a.out.resolve()
     videos = a.videos if a.videos.is_absolute() else (root / a.videos)
@@ -181,6 +230,8 @@ def main():
     if a.checks_only:
         sc = videos / SHARD_CHECKS
         print(checks(root, videos, sc, pages, py))
+        if a.shrink:
+            print("\n".join(shrink(videos, pages)))
         return 0
     reuse = sorted(p for p in videos.glob(f"{SHARD_CHECKS}/checks") if p.is_dir())
     rows, skipped = narrate(root, videos, out, pages, py)

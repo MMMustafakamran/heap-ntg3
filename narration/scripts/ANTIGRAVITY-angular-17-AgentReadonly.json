@@ -1,34 +1,42 @@
 {
  "clip": "ANTIGRAVITY-angular-17-AgentReadonly",
- "page": "agent-readonly",
  "segments": [
   {
    "at": "doc",
-   "text": "Ok so this is the Agent Read-Only Context page for Google Antigravity with Angular, and I'm reporting a problem on this page."
+   "text": "Ok, Agent Read-Only Context, Google Antigravity with Angular, and it's not working."
   },
   {
    "at": "evidence",
-   "text": "So this is the problem, this connect agent context call should send the user's name and timezone to the agent."
+   "text": "This call is supposed to hand app values like the name and timezone to the agent."
   },
   {
    "at": "ide",
-   "text": "This is my project, I've implemented the exact code from the doc."
+   "text": "Here's the app, with the doc's code in it."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. I asked the agent who I am and which record is selected, it should know from the app context, but it never answers, there's no reply at all."
+   "text": "Let's run it and see."
+  },
+  {
+   "at": "action",
+   "text": "I'm asking the agent who I am and what's selected."
+  },
+  {
+   "at": "sent",
+   "text": "Ok, it's thinking."
+  },
+  {
+   "at": "result",
+   "text": "And no reply comes back, nothing at all."
   },
   {
    "at": "notepad",
-   "text": "So basically, the context never reaches the agent."
+   "text": "So the context should reach the agent, it never does, and the setting and instruction Antigravity needs for it aren't on the page."
   },
   {
    "at": "+",
-   "text": "Antigravity needs the app context option and an instruction to read it, and umm, neither of those is shown on the page."
-  },
-  {
-   "at": "+",
-   "text": "So yeah, this is the issue, kindly fix it."
+   "text": "So, umm, please look into it."
   }
- ]
+ ],
+ "page": "agent-readonly"
 }

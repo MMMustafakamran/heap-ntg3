@@ -61,6 +61,9 @@ the recorded page is created, which is when Playwright starts the video.
 | `demo` | Demo segment starts. Repeats when a scripted take opens another route (`detail` = path) |
 | `action` | The page handler starts driving the demo (just after `demo`, once the chat is ready) |
 | `click` | A notable single click inside a handler (Frontend Cards) |
+| `sent` | The prompt went out (`sendPrompt`, React Native `runAndroidChat`); `sent#2` for a second prompt |
+| `waiting` | React Native only: once, ~8 s after the send while the screen is unchanged |
+| `result` | The reply was judged: finished, given up on, or never came (`waitForAgentResponseCompletion`, `runAndroidChat`) |
 | `error` | A run-error banner was detected; the clip opens its details next |
 | `added` | (owner, 2026-11-25) One block of code the doc never gives drag-selected in the IDE (`ADDED:`-tagged lines, or a legacy `addedText` line); `detail` = `<file>: <first line>`. Inside the `ide` segment, one per block (`added`, `added#2` ...); the selection is held until that mark's narration line has finished (~2 s without audio) |
 | `evidence` | One faulty doc text drag-selected and held (`detail` = the text); one per spot. Emitted by the engine's doc step (after `doc`, before `ide`) for pages with finding evidence; older repo actions may still emit it after the demo |

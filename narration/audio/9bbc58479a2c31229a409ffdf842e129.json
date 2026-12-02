@@ -1,0 +1,9 @@
+{
+ "text": "This call is supposed to hand app values like the name and timezone to the agent.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 6.455,
+ "file": "9bbc58479a2c31229a409ffdf842e129.mp3",
+ "clip": "ANTIGRAVITY-angular-17-AgentReadonly",
+ "at": "evidence"
+}

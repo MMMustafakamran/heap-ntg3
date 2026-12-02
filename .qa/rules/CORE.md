@@ -85,23 +85,19 @@ Each Vue repo runs its own backend; none depends on a React repo's servers at ru
 - Never print, log, paste or commit API keys, `.env` files or key files (`4-private/.env`, any `*.env` / `*.env.txt`).
 - The repos are public. The raw voice reference sample and API keys never go in them (see VOICE).
 
-## WORKFLOW repos. Two GitHub repos per framework
-| | Main repo | Peer repo |
-|---|---|---|
-| Name | `heap-<code><digit>`: a deliberately vague, software-sounding name so it isn't obviously CopilotKit. Code = framework (lgh LangGraph, ntg Antigravity, gdk Google ADK, gtw AG2, gno Agno, dpg DeepAgents, qks Quickstarts, oap OpenAI Agents Python; new framework → a new 3-letter code), digit = UI (1 React, 2 Vue, 3 Angular) | `copilotkit-<fw>-<ui>` (e.g. `copilotkit-agno-angular`) |
-| Visibility | public | public |
-| Contents | the whole project: harness, `.github/workflows` CI/CD, voice narration (scripts, audio, `narrate`), recorder, `.qa/`, review tooling | the harness only. **No CI/CD, no voice narration, no automated pipeline, and no mention of them** (no workflow files, narration, `.qa/`, AI-tool files, words like CI/shard/pipeline/Claude in text). Produced only by `handoff.sh`, whose guards (key scan, env files, word scan, tsc, core manifest) must all pass |
-| Collaborator | none | **MalaikaAbb** (push access; `handoff.sh --init` invites her) |
-| Who writes | agents commit and push here | only `bash 2-shared/handoff.sh <fw>/<ui>` writes it; never edit or push it by hand |
-
-- Create the peer once: `PYTHONIOENCODING=utf-8 bash 2-shared/handoff.sh <fw>/<ui> --init MMMustafakamran/copilotkit-<fw>-<ui>`. Per-repo extra excludes or allowed words: `2-shared/handoff/rules/<fw>-<ui>.py` / `.allow.txt`.
-- Re-export after every pushed change to the main repo (end of A and B): `PYTHONIOENCODING=utf-8 bash 2-shared/handoff.sh <fw>/<ui>`.
-- The peer repo is what other people see: if a guard fails, fix the main repo or the rules, never skip the guard.
+## WORKFLOW repos. One GitHub repo per framework, improvements ported by hand
+- Each harness is one public repo named `heap-<code><digit>`: a deliberately vague, software-sounding name so it isn't obviously CopilotKit. Code = framework (`repoCodes` in `registry.json`; new framework → a new 3-letter code), digit = UI (1 React, 2 Vue, 3 Angular, 4 React Native). It holds the whole project: harness, `.github/workflows` CI/CD, narration, recorder, `.qa/`, review tooling. Agents commit and push here.
+- The shared pipeline repo (`C:\Users\QS\Desktop\CopilotkitPeer`, GitHub `Copilotkit-Automation-Pipeline`) is a separate workspace the employees use: its own registry, qa-kit and harnesses, CI for working clips only (no voice, Notepad, error terminal, event logs, review or report). Nothing here writes to it. Never edit or push it from this workspace.
+- To port an improvement there, when the owner wants to:
+  1. Commit the improvement here on its own (one improvement per commit, no voice/Notepad/review work mixed in).
+  2. `git show <commit> > C:/Users/QS/Desktop/port.diff` (inside the harness folder for a harness change).
+  3. In a session in `CopilotkitPeer`, give its agent the diff with: port the change, not whole files (its files are cut-down versions); skip voice/narration, Notepad, the failure terminal, event/UI logs, review, report, Loom, findings evidence, `briefs/`, `DECISIONS.md`; never touch `pages/`, `working.ts`, `expect-ui.ts`, `smoke.mts`, README, `CLAUDE.md`; no commit message or mention of where it came from; run `sync.sh`, `doctor.py`, `tsc --noEmit` and `npm test`; don't push.
+  4. The owner reviews and pushes there.
 
 ## WORKFLOW permissions. Standing permissions
-Agents may: create both repos above, set the main repo's CI secrets with `python 4-private/set-secrets.py <repo>` (prints only ok/FAIL), push, dispatch CI, upload clips to Loom and build the Google Docs. No owner OK is needed for findings, statuses or narration (QA-RULES §6). Report what changed afterwards. Note: helper agents get blocked by the safety check on `gh repo create` even with this rule; then the main session creates the repo (the owner approved it) and hands the rest back.
+Agents may: create the repo above, set the main repo's CI secrets with `python 4-private/set-secrets.py <repo>` (prints only ok/FAIL), push, dispatch CI, upload clips to Loom and build the Google Docs. No owner OK is needed for findings, statuses or narration (QA-RULES §6). Report what changed afterwards. Note: helper agents get blocked by the safety check on `gh repo create` even with this rule; then the main session creates the repo (the owner approved it) and hands the rest back.
 
-## WORKFLOW both. Rules that apply to both
+## WORKFLOW both. Rules that apply everywhere
 - Never print or commit keys or `.env`. Never ports 3000/8000; port 8000 runs the owner's own app.
 - Never hide or fix a doc defect (QA-RULES §1).
 - Don't kill processes you didn't start. A helper agent that is denied a permission reports it to the owner; nobody does it for them.

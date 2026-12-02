@@ -1,46 +1,54 @@
 {
  "clip": "ANTIGRAVITY-angular-20-HeadlessInterrupts",
- "page": "headless-interrupts",
  "segments": [
   {
    "at": "doc",
-   "text": "Ok so this is the Headless Interrupts page for Google Antigravity with Angular, and I'm reporting a problem on this page."
+   "text": "Ok, Headless Interrupts for Google Antigravity in Angular, umm, reporting an issue on this one."
   },
   {
    "at": "evidence",
-   "text": "So this is the problem, umm, it says when the backend agent emits an interrupt, but no Antigravity backend for it is shown or linked."
+   "text": "It starts from the backend emitting an interrupt, but that backend's never shown or linked."
   },
   {
    "at": "ide",
-   "text": "This is my project, I've implemented the exact code from the doc."
+   "text": "Here's my app, page code dropped in."
   },
   {
    "at": "added",
-   "text": "This part, the interrupt tool, wasn't on the page, so I added it myself."
+   "text": "This interrupt tool is mine, the page doesn't have it."
   },
   {
    "at": "added#2",
-   "text": "Same with this agent that calls it."
+   "text": "This agent too."
   },
   {
    "at": "added#3",
-   "text": "And the runtime server file, uh, I had to write that too."
+   "text": "And the runtime server file, uh, also written by me."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. With my own agent the approve and reject buttons work, but following the page nothing appears."
+   "text": "Alright, starting it."
+  },
+  {
+   "at": "action",
+   "text": "I'm asking for a ticket that needs approving."
+  },
+  {
+   "at": "sent",
+   "text": "Ok, it's working on it."
+  },
+  {
+   "at": "result",
+   "text": "The approval only shows because of the agent I wrote, none of it comes from the page."
   },
   {
    "at": "notepad",
-   "text": "So basically, the interrupting backend is never shown."
+   "text": "So the page needs a backend that emits the interrupt, it never shows one, and without guessing it there's nothing to approve."
   },
   {
    "at": "+",
-   "text": "Without guessing it, there's no pending decision at all."
-  },
-  {
-   "at": "+",
-   "text": "So yeah, please take a look and fix this."
+   "text": "Anyway, that's this page, please take a look."
   }
- ]
+ ],
+ "page": "headless-interrupts"
 }

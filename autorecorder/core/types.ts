@@ -48,7 +48,7 @@ export interface PageDefinition {
   /** Human title for logs and the summary table. */
   name: string;
 
-  /** Video filename stem: `<videoPrefix>-<NN>-<videoName>.webm`. */
+  /** Video filename stem: `<videoPrefix>-<NN>-<videoName>.webm` (or .mp4). */
   videoName: string;
 
   /**

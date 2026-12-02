@@ -1,46 +1,54 @@
 {
  "clip": "ANTIGRAVITY-angular-19-UseInterrupt",
- "page": "use-interrupt",
  "segments": [
   {
    "at": "doc",
-   "text": "Ok so this is the Pausing the Agent for Input page for Google Antigravity with Angular, and I'm reporting a problem on this page."
+   "text": "This is Pausing the Agent for Input, Google Antigravity on Angular, and I've got a problem with it."
   },
   {
    "at": "evidence",
-   "text": "So this is the problem, the page talks about the backend agent pausing for input, but no Antigravity backend for it is shown or linked."
+   "text": "It talks about the backend agent pausing for input, but there's no Antigravity backend for it."
   },
   {
    "at": "evidence#2",
-   "text": "So this default agent never interrupts."
+   "text": "And this default agent just never pauses."
   },
   {
    "at": "ide",
-   "text": "This is my project, I've implemented the exact code from the doc."
+   "text": "Ok, my project, frontend from the page."
   },
   {
    "at": "added",
-   "text": "This part, the interrupt tool, wasn't on the page, so I added it myself."
+   "text": "This interrupt tool isn't on any page, I wrote it."
   },
   {
    "at": "added#2",
-   "text": "And this agent that calls it, I added that too."
+   "text": "Same for the agent that calls it."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. It should pause and show the review panel, but the interrupt doesn't complete the way the page says."
+   "text": "Let's give it a try."
+  },
+  {
+   "at": "action",
+   "text": "I'm asking for something that needs my review."
+  },
+  {
+   "at": "sent",
+   "text": "Ok, let's see if it pauses."
+  },
+  {
+   "at": "result",
+   "text": "And the interrupt doesn't finish the way the page describes."
   },
   {
    "at": "notepad",
-   "text": "So basically, the page needs a backend that pauses, and it never gives you one."
+   "text": "So the page relies on a backend that pauses, never gives one, and even with my own agent it doesn't go through like the doc says."
   },
   {
    "at": "+",
-   "text": "The default agent never pauses, so umm, even with my own agent it doesn't work the way the page says."
-  },
-  {
-   "at": "+",
-   "text": "So kindly look into it, thanks."
+   "text": "So, yeah, that one's worth a fix."
   }
- ]
+ ],
+ "page": "use-interrupt"
 }

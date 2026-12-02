@@ -61,9 +61,10 @@ A take that fails ends with a big Windows Terminal window titled `Windows PowerS
 dimmed backdrop) running a **real shell**: node-pty spawns pwsh where it exists (GitHub ubuntu
 runners have it preinstalled; on Linux the prompt is a Windows-style `PS C:\Users\...>`), else
 Windows PowerShell, bash only as a fallback (`QA_FAILURE_SHELL` overrides), in the repo root. The
-recorder clicks into it and pastes ordinary commands (`ls logs`, `Get-Content <log> -Tail 25` for
-the server logs this page wrote to, then `Select-String -Path <log> -Pattern ... | Select-Object
--Last 10` on the one holding an error-like line; bash fallback: `ls logs/`, `tail`, `grep`), and every byte the PTY prints is streamed into the window live. Nothing on
+recorder clicks into it and pastes ordinary commands (`ls logs`, `Get-Content <log> -Tail 15` on the
+server log holding this take's error, with `| Select-String -NotMatch 'Worker stats' | select -Last 15`
+only when idle heartbeat lines fill its tail, then `Select-String <word> <log> | select -Last 5` with one
+plain word that finds the error line; bash fallback: `ls logs/`, `tail`, `grep`), and every byte the PTY prints is streamed into the window live. Nothing on
 screen is written by the recorder: no header, no verdict, no summary. **This is intentional**:
 it shows the viewer the real terminal error. Keep it; reviewers must not flag it (red text from
 grep or the servers is not an overlay). The browser console is not terminal output and is not
@@ -79,7 +80,7 @@ Where it comes from:
 - `core/failure-terminal.ts`: `pickShell()`, `pickLogs()`, `failureCommands()`,
   `runFailureTerminal()`.
 - `core/failure-evidence.ts`: `snapshotLogOffsets()` (videos/logs/backend.log, frontend.log and
-  every `*.log` in `<repo>/logs/` except record.log / start-all.log), `buildFailureEvidence()`,
+  every `*.log` in `<repo>/logs/`; CI keeps record.log / start-all.log / logcat.log / probe.log in `<repo>/ci-logs/`), `buildFailureEvidence()`,
   `writeFailureLog()`.
 
 Passing takes never show it. The `failure` mark (detail = the error, ≤ 160 chars) marks where it

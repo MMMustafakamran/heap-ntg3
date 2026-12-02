@@ -55,6 +55,7 @@ Thumbs.db
 
 # QA pipeline (workspace template)
 logs/
+ci-logs/
 *.log
 autorecorder/videos/
 autorecorder/test-results/

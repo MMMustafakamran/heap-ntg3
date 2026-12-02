@@ -53,8 +53,8 @@ const DEFAULT_LOGS = [
   { title: 'frontend.log', file: 'frontend.log' },
 ];
 
-/** Log files in a repo's `logs/` that are not a server's output. */
-const NOT_SERVER_LOGS = new Set(['record.log', 'start-all.log']);
+/** Log files that are not a server's output, should one land in a repo's `logs/` (CI writes them to `ci-logs/`). */
+const NOT_SERVER_LOGS = new Set(['record.log', 'start-all.log', 'logcat.log', 'probe.log']);
 
 /**
  * Note where each server log stands now, so the tail shown for this page is

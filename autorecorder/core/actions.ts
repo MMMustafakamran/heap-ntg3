@@ -7,7 +7,8 @@ import { chance, humanType, pause, planTypo } from './overlays/human';
 import { TIMEOUTS } from './timeouts';
 import { checkExpectUi, logStep } from './ui-log';
 import { RUN_ERROR_QUIET_MS, RUN_QUIET_MS, endedSince, startRunWatch } from './run-watch';
-import { SURFACE_SELECTOR, checkpoint, logAction, probeText } from './timeline';
+import { SURFACE_SELECTOR, checkpoint, logAction, mark, probeText } from './timeline';
+import { voiceGate, voiceHoldMs } from './voice';
 import {
   type ActionContext,
   type DemoCheck,
@@ -93,10 +94,23 @@ export async function getAssistantMessageCount(
 }
 
 /**
+ * VOICE §4: the reply has been judged (finished, given up on, or never came), so the clip's `result`
+ * line attaches here. `hold` keeps the demo on screen until that line (and its `+` lines) ended, for
+ * the exits where the take goes straight on to the failure terminal.
+ */
+async function markResult(hold: boolean): Promise<void> {
+  await voiceGate('result');
+  mark('result');
+  const ms = hold ? voiceHoldMs('result') : 0;
+  if (ms > 0) await sleep(ms);
+}
+
+/**
  * Actively waits until:
  * 1. An assistant response message appears with text content.
  * 2. Streaming finishes (text content stops changing for 1.6+ seconds).
  * 3. Glides the mouse over the response and waits postWaitMs (default 4000ms) for reading.
+ * Emits one `result` mark per call, also when it throws AgentSilentError.
  */
 export async function waitForAgentResponseCompletion(
   page: Page,
@@ -104,6 +118,21 @@ export async function waitForAgentResponseCompletion(
   initialMessageCount?: number,
   messageSelector: string = DEFAULT_ASSISTANT_MESSAGE_SELECTOR,
   opts: ReplyWaitOptions = {},
+): Promise<ReplyObservation> {
+  try {
+    return await waitForReply(page, postWaitMs, initialMessageCount, messageSelector, opts);
+  } catch (e) {
+    if (e instanceof AgentSilentError) await markResult(true);
+    throw e;
+  }
+}
+
+async function waitForReply(
+  page: Page,
+  postWaitMs: number,
+  initialMessageCount: number | undefined,
+  messageSelector: string,
+  opts: ReplyWaitOptions,
 ): Promise<ReplyObservation> {
   const startTimeoutMs = opts.startTimeoutMs ?? TIMEOUTS.replyStartMs;
   const streamTimeoutMs = opts.streamTimeoutMs ?? TIMEOUTS.replyStreamMs;
@@ -331,6 +360,8 @@ export async function waitForAgentResponseCompletion(
         'received content. Check the backend and the browser console output above.',
     );
   }
+
+  await markResult(false);
 
   // Step 3: Glide cursor smoothly to the finished response message
   const assistantLocator = page.locator(messageSelector).last();
@@ -561,7 +592,11 @@ export async function sendPrompt(
   }
 
   logAction('submit', submitSelector, sent ? 'ok' : 'composer still holds the text after three attempts');
-  if (sent) logStep('prompt-sent', { text: prompt.slice(0, 120) });
+  if (sent) {
+    logStep('prompt-sent', { text: prompt.slice(0, 120) });
+    await voiceGate('sent');
+    mark('sent');
+  }
   if (!sent) {
     throw new Error(
       'Prompt never submitted -- the composer still holds the text after three ' +

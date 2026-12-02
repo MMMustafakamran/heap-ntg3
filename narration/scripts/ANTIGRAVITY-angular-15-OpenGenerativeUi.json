@@ -1,34 +1,42 @@
 {
  "clip": "ANTIGRAVITY-angular-15-OpenGenerativeUi",
- "page": "open-generative-ui",
  "segments": [
   {
    "at": "doc",
-   "text": "Ok so this is the Open Generative UI page for Google Antigravity with Angular, and I'm reporting a problem on this page."
+   "text": "So, Open Generative UI for Google Antigravity on Angular, I'm reporting a problem."
   },
   {
    "at": "evidence",
-   "text": "So this is the problem, umm, the page only shows the frontend config, the runtime flag that turns it on is never shown."
+   "text": "It only shows the frontend side that opts into the sandbox."
   },
   {
    "at": "ide",
-   "text": "This is my project, I've implemented the exact code from the doc."
+   "text": "Here's the project, the config from the page."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. It should render a small dashboard filter in a sandbox, but the agent says it generated the UI and nothing shows up, just text."
+   "text": "Let's try it out, then."
+  },
+  {
+   "at": "action",
+   "text": "I'm asking for a few filter buttons."
+  },
+  {
+   "at": "sent",
+   "text": "Ok, it's generating."
+  },
+  {
+   "at": "result",
+   "text": "The agent says it made the UI, but nothing sandboxed shows, only text."
   },
   {
    "at": "notepad",
-   "text": "So basically, the page only gives the frontend part."
+   "text": "So the sandboxed UI should stream into the chat, it never does, because the runtime flag that switches it on is never shown."
   },
   {
    "at": "+",
-   "text": "Without the runtime open generative UI flag, nothing sandboxed ever renders."
-  },
-  {
-   "at": "+",
-   "text": "So umm, this one needs fixing, please look into it."
+   "text": "Could someone look at that?"
   }
- ]
+ ],
+ "page": "open-generative-ui"
 }

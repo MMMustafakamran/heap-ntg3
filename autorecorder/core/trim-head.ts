@@ -9,6 +9,7 @@
  * error it logs and leaves the untrimmed clip in place.
  */
 import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 
 const LEAD_S = 1.0;
@@ -53,30 +54,17 @@ export function headCutS(firstMoveS: number | null): number {
   return cut < MIN_CUT_S ? 0 : cut;
 }
 
-export function trimClipHead(webm: string, firstMoveS: number | null): number {
-  const cut = headCutS(firstMoveS);
-  if (!cut || firstMoveS == null) return 0;
-  const tmp = webm.replace(/\.webm$/, '.trim.webm');
-  try {
-    // Re-encoded (VP8, like the recorder's own output): a stream copy can only
-    // start on a keyframe, and Playwright's webm has few of them.
-    execFileSync(
-      'ffmpeg',
-      ['-y', '-v', 'error', '-ss', cut.toFixed(2), '-i', webm, '-an', '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-crf', '8', '-b:v', '8M', tmp],
-      { stdio: 'ignore', timeout: 600_000 },
-    );
-    if (!existsSync(tmp)) throw new Error('ffmpeg wrote nothing');
-    rmSync(webm, { force: true });
-    renameSync(tmp, webm);
-
+/** Shifts <clip>.timeline.json / .events.jsonl back by `cut`, clamps them to the real end of `video`. */
+function shiftSidecars(webm: string, video: string, cut: number): void {
     const tl = webm.replace(/\.webm$/, '.timeline.json');
     if (existsSync(tl)) {
       const doc = JSON.parse(readFileSync(tl, 'utf8')) as Record<string, unknown>;
       for (const k of ['marks', 'checkpoints', 'keyframes']) shiftTimes(doc[k], cut);
       if (typeof doc.durationS === 'number') doc.durationS = Math.max(0, Math.floor((doc.durationS - cut) * 10) / 10);
-      doc.trimmedHeadS = cut;
+      if (cut) doc.trimmedHeadS = cut;
       // The end clamp (saveTimeline) still holds on the trimmed file: nothing past its real end.
-      const real = probeDurationS(webm);
+      if (video !== webm) doc.video = basename(video);
+      const real = probeDurationS(video);
       if (real) {
         const cap = Math.floor(real * 10) / 10;
         for (const k of ['marks', 'checkpoints', 'keyframes']) clampTimes(doc[k], cap);
@@ -98,11 +86,63 @@ export function trimClipHead(webm: string, firstMoveS: number | null): number {
       });
       writeFileSync(ev, out.join('\n') + (out.length ? '\n' : ''));
     }
+}
+
+export function trimClipHead(webm: string, firstMoveS: number | null): number {
+  const cut = headCutS(firstMoveS);
+  if (!cut || firstMoveS == null) return 0;
+  const tmp = webm.replace(/\.webm$/, '.trim.webm');
+  try {
+    // Re-encoded (VP8, like the recorder's own output): a stream copy can only
+    // start on a keyframe, and Playwright's webm has few of them.
+    execFileSync(
+      'ffmpeg',
+      ['-y', '-v', 'error', '-ss', cut.toFixed(2), '-i', webm, '-an', '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-crf', '8', '-b:v', '8M', tmp],
+      { stdio: 'ignore', timeout: 600_000 },
+    );
+    if (!existsSync(tmp)) throw new Error('ffmpeg wrote nothing');
+    rmSync(webm, { force: true });
+    renameSync(tmp, webm);
+
+    shiftSidecars(webm, webm, cut);
     console.log(`   ✂️  Trimmed ${cut.toFixed(1)}s of still head (first cursor move at ${firstMoveS.toFixed(1)}s).`);
     return cut;
   } catch (e) {
     rmSync(tmp, { force: true });
     console.warn(`   Trim note: head not trimmed, clip kept as recorded (${e instanceof Error ? e.message : e})`);
     return 0;
+  }
+}
+
+/** Opt-in H.264 output: a harness sets `process.env.AUTORECORD_CODEC ??= 'h264'` in its project config. */
+export function h264Enabled(): boolean {
+  return process.env.AUTORECORD_CODEC === 'h264';
+}
+
+/**
+ * One ffmpeg pass: head cut (same cut as trimClipHead) + H.264 <clip>.mp4.
+ * On success the .webm is removed and the .mp4 path returned; on failure the
+ * .webm stays (untrimmed) and is returned.
+ */
+export function encodeClipH264(webm: string, firstMoveS: number | null): string {
+  const cut = headCutS(firstMoveS);
+  const mp4 = webm.replace(/\.webm$/, '.mp4');
+  try {
+    execFileSync(
+      'ffmpeg',
+      ['-y', '-v', 'error', ...(cut ? ['-ss', cut.toFixed(2)] : []), '-i', webm, '-an',
+        '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4],
+      { stdio: 'ignore', timeout: 900_000 },
+    );
+    if (!existsSync(mp4)) throw new Error('ffmpeg wrote nothing');
+    shiftSidecars(webm, mp4, cut);
+    rmSync(webm, { force: true });
+    if (cut && firstMoveS != null) console.log(`   ✂️  Trimmed ${cut.toFixed(1)}s of still head (first cursor move at ${firstMoveS.toFixed(1)}s).`);
+    console.log(`   H.264 clip: ${basename(mp4)}`);
+    return mp4;
+  } catch (e) {
+    rmSync(mp4, { force: true });
+    console.warn(`   H.264 note: encode failed, webm kept as recorded (${e instanceof Error ? e.message : e})`);
+    return webm;
   }
 }

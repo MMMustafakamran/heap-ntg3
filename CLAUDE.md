@@ -19,7 +19,7 @@ Docs QA harness for CopilotKit + Google Antigravity (angular): https://docs.copi
 
 ## This repo
 
-- GitHub: `MMMustafakamran/heap-ntg3` (branch `main`), peer `copilotkit-antigravity-angular`.
+- GitHub: `MMMustafakamran/heap-ntg3` (branch `main`).
 - Ports (never 3000 / 8000):
   - **4280**: frontend (ng serve)
   - **8280**: Copilot Runtime (frontend/server.ts)

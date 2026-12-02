@@ -272,7 +272,7 @@ export interface CliVideoDefinition {
   /** Human title for logs and the summary table. */
   name: string;
 
-  /** Video filename stem after the prefix: `<videoPrefix>-<videoName>.webm`. */
+  /** Video filename stem after the prefix: `<videoPrefix>-<videoName>.webm` (or .mp4). */
   videoName: string;
 
   /** Doc page shown before the terminal, appended to `docBaseUrl`. */

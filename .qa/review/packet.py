@@ -223,7 +223,10 @@ def run_files(run_dir):
 def record_sections(run_dir):
     """{page slug: text of its record.log section} over all shards."""
     out = {}
-    for f in glob.glob(os.path.join(run_dir, "logs", "*", "record.log")) + glob.glob(os.path.join(run_dir, "logs", "record.log")):
+    files = []
+    for d in ("ci-logs", "logs"):
+        files += glob.glob(os.path.join(run_dir, d, "*", "record.log")) + glob.glob(os.path.join(run_dir, d, "record.log"))
+    for f in files:
         txt = rd(f, "")
         parts = re.split(r"\n(?=🎬 RECORDING: )", txt)
         for part in parts:
@@ -697,6 +700,8 @@ def build_clip(clip, run_dir, repo, sections, out_dir, post_upload, run_label):
     marks = tl.get("marks") or []
     cps = tl.get("checkpoints") or []
     webm = os.path.join(vid, clip + ".webm")
+    if not os.path.exists(webm):  # non-narrated clips arrive as H.264 mp4 (ci_post --shrink)
+        webm = os.path.join(vid, clip + ".mp4")
     dur = tl.get("durationS") or ffprobe_dur(webm) or 0
     events = []
     for line in (rd(os.path.join(vid, clip + ".events.jsonl"), "") or "").splitlines():
