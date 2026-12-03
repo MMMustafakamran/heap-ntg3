@@ -121,3 +121,9 @@ af118989897733e6  ui-log.ts
 524cafa17d36a91d  versions.ts
 c03fd3e6f9a2b6bd  voice.ts
 5d4d08623fbf6719  doc-evidence.ts
+# before AUTORECORDER §2b clip shapes (2026-12-03); engine.ts 1b41... = the uncommitted versions-mark edit
+69203a6e8d16caf6  engine.ts
+1b41b1487929342d  engine.ts
+adcac189c185537d  types.ts
+4057dc0ab6c73888  failure-terminal.ts
+623ba76e0cafdfc6  timeline.ts

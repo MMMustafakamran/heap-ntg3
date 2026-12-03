@@ -47,10 +47,12 @@ Finding clip shape, ~7-9 lines (level 1; level 2 in VOICE §5a):
 | `evidence` | the doc snippet in question (full clips with a highlight) |
 | `ide` | my project, the doc's code in it (rule 3) |
 | `added` / `added#n` | each added block, when the clip voices it (rule 3) |
+| `versions` | as the IDE opens the versions file: a short, casual "these are the versions I'm on" in varied words. Never read a version out (rule 3). The recorder marks it only when the script has this line |
 | `demo` | "let's run it" style. **Never the problem here**: the app is still loading |
 | `action` (`action#2` on React Native) | what I'm asking the agent |
-| `sent` or `waiting` | reacting while it works ("ok it's thinking", "let's give it a sec") |
+| `sent` or `waiting` | one short, natural reaction while it works ("hm, it's thinking", "taking a sec"). Never a stock narrator line such as "ok, it's going, let's watch the progress" (rule 2) |
 | `result` | what's wrong, as seen on screen, in general terms (rule 4) |
+| `covers` (shared clip only, AUTORECORDER §2a) | the other pages have the same problem and why ("and it's the same on surfaces, catalogs and the rest, they all build on this"). Before the recorder has the `covers` mark, this goes as a `result +` line |
 | `notepad` | recap (full clips only, rule 5) |
 | `+` | polite close, last line of the clip (rule 6) |
 
@@ -62,7 +64,7 @@ Finding clip shape, ~7-9 lines (level 1; level 2 in VOICE §5a):
    - "Alright, I'm on the frontend tools page for Agno, umm, reporting an issue with this one."
    - "So this one's the state rendering page, Deep Agents on React Native, and it's not working right."
    - **Evidence line (`evidence`, while the faulty doc text is drag-selected and held):** what's wrong in the doc, in plain words. Full clips only.
-2. **No timing-specific lines.** The voice can't be synced to an exact click or moment, so never say "let me click it", "now I'm typing", "there it is". React to a mark loosely, as a person would while it happens: "ok, it's working on it", "taking a bit", "and that's done".
+2. **No timing-specific lines.** The voice can't be synced to an exact click or moment, so never say "let me click it", "now I'm typing", "there it is". React to a mark loosely, as a person would while it happens: "ok, it's working on it", "taking a bit", "and that's done". **No robotic narrator lines** (owner, 2026-12-03): never announce what the viewer already sees ("ok, it's going, let's watch the progress", "now let's observe the result"); sound like someone talking while they test.
 3. **IDE part (`ide`):** that this is my project with the doc's code in it, in varied words ("so here's my project, the code's straight from the page", "this is the app, I just copied the doc's code in"). If the tester had to add code to make the page run at all (`ADDED:` blocks), one line per block says it wasn't on the page and what it is (e.g. "the ADK agent"). Each such line attaches to its block's own mark, `added` (first block), `added#2` (second) ..., so the voice plays while that block is selected (the recorder holds the selection until the line ends). Wiring changes (agent ids, runtime URLs, ports) get no line. Nothing added → no added line. `ide +` is only the fallback for added code without an `ADDED:` tag: it plays at a fixed time after the `ide` line, not on the highlight. **Never say a version number** anywhere in the narration: versions change often and every mention would need new audio. The versions file on screen shows them.
 4. **Demo (`demo` → `result`):** `demo` only starts it ("let's run it", "ok, let's try it out"). `action` says what I'm asking for, `sent`/`waiting` reacts while it works, and `result` says what went wrong, as a result (rule 2): ❌ what should have happened and what you see instead; ⚠️ the main part works, then the small defect. **Describe what's visible in general terms**: no exact numbers, counts, error codes or quoted wording that could differ between takes ("the progress never moves", not "it stays at 0 of 2").
 5. **Notepad (`notepad`, full ❌/⚠️ clips):** the note has three parts in this order: what the doc says should happen → what happened instead → why it broke / what's missing. The voice recaps those in plain words while Notepad stays open (the recorder holds Notepad until these lines end). Same content as the note, not word-for-word.
@@ -75,7 +77,10 @@ Finding clip shape, ~7-9 lines (level 1; level 2 in VOICE §5a):
 7. Style: casual, short sentences, natural fillers ("ok so", "basically", "yeah"), plus **a few "umm" / "uh" / "ahh"** (one or two per segment, at natural hesitation points, not every sentence). Don't over-explain. Spell out what TTS would misread ("example dot com").
 
 ## VOICE §5a. Short script (level 2: already reported)
-The clip is doc → IDE → demo and ends there: no evidence highlight, no Notepad. About 6-7 lines: `doc` (page + framework, rule 1, no evidence line), `ide` (+ `added` lines when the clip shows added code, rule 3), `demo`, `action` (`action#2` on React Native), `sent` or `waiting`, `result` (same problem as the report row, in one or two sentences), then `+` with the close (rule 6). No reasons or root-cause explaining: the team already reported it.
+The clip is doc → IDE → demo and ends there: no evidence highlight, no Notepad. About 6-7 lines: `doc` (page + framework, rule 1, no evidence line), `ide` (+ `added` lines when the clip shows added code, rule 3), `versions` (optional, short), `demo`, `action` (`action#2` on React Native), `sent` or `waiting`, `result` (same problem as the report row, in one or two sentences), then `+` with the close (rule 6). No reasons or root-cause explaining: the team already reported it.
+
+## VOICE §5c. Doc-only and doc-terminal clips (AUTORECORDER §2b shapes A and B)
+About 4-6 lines: `doc` (page + framework, a problem on it), one `evidence` line per highlight saying what is missing or wrong there, then the reason the page can't work as written (`evidence +`). A `dead-link` line (shape A with `docLink`) says the link the page points to is dead. Shape B adds a `terminal` line on the error, in general terms. Level 1 continues with `notepad` (recap) and `+` (close); level 2 closes on the last line before. Never mention VS Code, "my project" or running the app.
 
 ## VOICE §5b. Worked example (Google ADK React, Components page)
 Problem: the section has agent code for other frameworks only, no Google ADK agent. The tester added the ADK agent (`ADDED:`). Demo: asked for a component, nothing renders, the reply is plain text. Full ❌ clip, one way to write it:

@@ -133,9 +133,9 @@
     ],
     "note": [
      "page says connect the antigravity backend then run backend runtime and angular app and chat works",
-     "following just the page theres nothing to run, chat only answers on a backend and runtime i put together myself",
      "backend snippet is a fragment,no imports no constants and build_registry is never defined",
-     "and theres no node runtime server or start command for angular,the runtime guide just loops back to the quickstart"
+     "no node runtime server or start command for angular",
+     "runtime guide just loops back to the quickstart"
     ]
    }
   },
@@ -720,9 +720,8 @@
     ],
     "note": [
      "page says when the backend agent pauses injectInterrupt gives u the pending decision",
-     "following the page the interrupt doesnt complete the way the page says",
-     "no antigravity backend that pauses is shown or linked anywhere,default agent never pauses",
-     "i had to write my own interrupt agent just to try it"
+     "no antigravity backend that pauses is shown or linked anywhere",
+     "default agent never pauses so this never fires"
     ]
    }
   },
@@ -766,9 +765,8 @@
     ],
     "note": [
      "page says when the backend emits an interrupt the agent store holds the pending decision",
-     "following the page nothing appears,no pending decision",
      "no antigravity interrupt backend is shown or linked",
-     "had to write my own interrupt agent to see approve and reject"
+     "so nothing ever sends a pending decision"
     ]
    }
   },

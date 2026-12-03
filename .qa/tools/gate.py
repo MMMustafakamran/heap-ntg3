@@ -7,6 +7,11 @@
 A finding clip is a page with FINDING_EVIDENCE (and every demoMayError page). Its timeline must have:
   - an `evidence` mark (when the page has evidence) and every `evidence` checkpoint ok;
   - `notepad` and `notepad-closed` marks.
+Doc-shaped pages (AUTORECORDER §2b; `shape` in the page config, read through the dump) instead need:
+  - `doc` (`shape: doc`): an `evidence` mark, every `evidence` checkpoint ok, and on level 1 `notepad` +
+    `notepad-closed`; with a `docLink` its `dead-link` checkpoint is not judged here;
+  - `doc-terminal`: the same plus a `terminal` mark.
+  Level comes from the dump (`level`: 2 when the page is KNOWN_ISSUE in the repo's actions).
 The recorder's `failure` mark / failure terminal is expected on finding clips and is not a gate failure.
 Failing page ids go to --fail-out (comma-separated; empty file = all passed). With --summary, a table
 of the failures is appended under --title. Exit 0 always: the workflow decides (one retake, then warn).
@@ -39,6 +44,17 @@ def check(page: dict, videos: Path) -> list[str]:
         return [f"timeline unreadable ({type(e).__name__})"]
     labels = [m.get("label") for m in d.get("marks", [])]
     why = []
+    shape = page.get("shape") or "full"
+    if shape in ("doc", "doc-terminal"):
+        if "evidence" not in labels:
+            why.append("no evidence mark")
+        bad = [c for c in d.get("checkpoints", []) if c.get("label") == "evidence" and not c.get("ok")]
+        why += [f"evidence not found: {(c.get('expect') or '')[:90]}" for c in bad]
+        if shape == "doc-terminal" and "terminal" not in labels:
+            why.append("no terminal mark")
+        if page.get("level", 1) != 2:
+            why += [f"no {need} mark" for need in ("notepad", "notepad-closed") if need not in labels]
+        return why
     if page.get("evidence"):
         if "evidence" not in labels:
             why.append("no evidence mark")
@@ -70,7 +86,7 @@ def main() -> int:
     failed = {}
     for pid in want:
         p = by_id.get(pid)
-        if not p or not (p.get("evidence") or p.get("demoMayError")):
+        if not p or not (p.get("evidence") or p.get("demoMayError") or p.get("shape") in ("doc", "doc-terminal")):
             continue
         why = check(p, Path(a.videos))
         print(f"gate {pid}: {'ok' if not why else 'FAIL: ' + '; '.join(why)}")

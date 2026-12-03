@@ -3,51 +3,27 @@
  "segments": [
   {
    "at": "doc",
-   "text": "This is Pausing the Agent for Input, Google Antigravity on Angular, and I've got a problem with it."
+   "text": "Alright, Pausing the Agent for Input, Antigravity on Angular."
   },
   {
    "at": "evidence",
-   "text": "It talks about the backend agent pausing for input, but there's no Antigravity backend for it."
+   "text": "It starts from the backend agent pausing, but there's no Antigravity agent that pauses, not here and not linked."
   },
   {
    "at": "evidence#2",
-   "text": "And this default agent just never pauses."
-  },
-  {
-   "at": "ide",
-   "text": "Ok, my project, frontend from the page."
-  },
-  {
-   "at": "added",
-   "text": "This interrupt tool isn't on any page, I wrote it."
-  },
-  {
-   "at": "added#2",
-   "text": "Same for the agent that calls it."
-  },
-  {
-   "at": "demo",
-   "text": "Let's give it a try."
-  },
-  {
-   "at": "action",
-   "text": "I'm asking for something that needs my review."
-  },
-  {
-   "at": "sent",
-   "text": "Ok, let's see if it pauses."
-  },
-  {
-   "at": "result",
-   "text": "And the interrupt doesn't finish the way the page describes."
-  },
-  {
-   "at": "notepad",
-   "text": "So the page relies on a backend that pauses, never gives one, and even with my own agent it doesn't go through like the doc says."
+   "text": "So this, watching the default agent, it's waiting on something that never interrupts."
   },
   {
    "at": "+",
-   "text": "So, yeah, that one's worth a fix."
+   "text": "You'd have to write your own interrupt agent first, the page doesn't give one."
+  },
+  {
+   "at": "notepad",
+   "text": "Same thing in short, the interrupting backend is missing."
+  },
+  {
+   "at": "+",
+   "text": "That's all on this page."
   }
  ],
  "page": "use-interrupt"

@@ -86,6 +86,25 @@ Where it comes from:
 Passing takes never show it. The `failure` mark (detail = the error, ≤ 160 chars) marks where it
 starts in the timeline.
 
+## Clip shapes (AUTORECORDER §2b)
+
+`PageDefinition.shape` (`config/pages.config.ts`) picks the clip for a ❌/⚠️ page; it is the one
+source of a page's shape (the gate and checks read it, see SCHEMA.md). Level and Notepad note come
+from the page's `finding` in `assignment.json` (`core/findings.ts`); evidence from `findingEvidence`,
+else `finding.evidence`, on both levels.
+
+| `shape` | Take | Marks |
+|---|---|---|
+| `full` (default) | doc → IDE → demo (→ Notepad from the page action), unchanged | as AUTORECORDER §2 |
+| `doc` | doc with each evidence highlight; then `docLink` (optional URL) opened so its 404 shows; level 1: Notepad | `doc`, `evidence`…, `dead-link`, `notepad`, `notepad-closed` |
+| `doc-terminal` | doc with evidence; then a live terminal (the same real shell as the failure terminal) running `terminalCommand` in `terminalCwd` (repo-relative, default the root), waiting up to `terminalTimeoutMs` (default 180 s) for the prompt; level 1: Notepad | `doc`, `evidence`…, `terminal`, `notepad`, `notepad-closed` |
+
+`core/engine.ts` `recordShapedTake()` runs it: no IDE, no demo, no dev server, no `prepareDemo`, no
+page action. The command failing is the finding, not a take failure: no `failure` mark and no failure
+terminal follow. The terminal session is saved as `videos/logs/<page-id>.terminal.cast`. A shaped page
+may keep its full harness build (route, `ideFile`); the clip just doesn't run it. Probe mode is
+unchanged (it drives the demo route).
+
 ## Doc evidence in the doc step (error clips)
 
 Order for ❌/⚠️ clips: doc (skim, doc snippet selected, then each faulty text drag-selected and

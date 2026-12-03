@@ -411,6 +411,12 @@ export interface FailureTerminalOptions {
   beforePaste?: (index: number) => Promise<void>;
   /** This take's verdict + browser console text: decides which silent, crashed logs belong to it (pickLogs). */
   takeText?: string;
+  /** Run these instead of the log commands (AUTORECORDER §2b shape B: the doc's own command). */
+  commands?: string[];
+  /** Working directory for the shell (default `rootDir`). */
+  cwd?: string;
+  /** How long each command may run before the next (default 15000). */
+  commandTimeoutMs?: number;
 }
 
 /**
@@ -421,12 +427,12 @@ export interface FailureTerminalOptions {
 export async function runFailureTerminal(opts: FailureTerminalOptions): Promise<{ cast: Cast; commands: string[]; shell: string }> {
   const shell = pickShell(basename(opts.rootDir));
   if (!shell) throw new Error('no shell found for the failure terminal (bash / powershell)');
-  const commands = failureCommands(shell.kind, opts.rootDir, opts.logs, opts.takeText ?? '');
+  const commands = opts.commands ?? failureCommands(shell.kind, opts.rootDir, opts.logs, opts.takeText ?? '');
 
   const session = new PtySession({
     command: shell.file,
     args: shell.args,
-    cwd: opts.rootDir,
+    cwd: opts.cwd ?? opts.rootDir,
     env: shell.env,
     cols: opts.cols ?? 120,
     rows: opts.rows ?? 32,
@@ -446,7 +452,7 @@ export async function runFailureTerminal(opts: FailureTerminalOptions): Promise<
       session.send(cmd);
       await sleep(between(600, 1000));
       session.send('\r');
-      const done = await session.waitFor(shell.prompt, 15_000);
+      const done = await session.waitFor(shell.prompt, opts.commandTimeoutMs ?? 15_000);
       if (!done.matched) break;
       // Time to read what it printed before the next command scrolls it.
       await sleep(between(2200, 3000));

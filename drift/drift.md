@@ -1,0 +1,9 @@
+## Doc drift
+
+**Clean.** 24 pages under /angular/google-antigravity: 24 same, 0 changed, 0 gone, 0 moved, 0 unreadable, 0 without a snapshot.
+
+### Dead links
+
+- https://docs.copilotkit.ai/angular/google-antigravity/shared-state/streaming: linked from /angular/google-antigravity/multi-agent/subagents
+
+Live copies and line diffs of changed pages: `drift/live/`. CI never updates the snapshot.

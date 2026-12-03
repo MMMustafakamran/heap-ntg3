@@ -1,0 +1,9 @@
+{
+ "text": "So this, watching the default agent, it's waiting on something that never interrupts.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 6.455,
+ "file": "fa931edae81473a3977db57dadec29bd.mp3",
+ "clip": "ANTIGRAVITY-angular-19-UseInterrupt",
+ "at": "evidence#2"
+}

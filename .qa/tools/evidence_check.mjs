@@ -8,7 +8,8 @@
 //     -> markdown table appended to --summary
 //   node .qa/tools/evidence_check.mjs --dump=meta.json
 //   --evidence=test.json  ({page: [texts]}) replaces the table, to test the matcher
-//     -> every recorder page {id, filename, docUrl, demoMayError, docOnlyAction, evidence} (used by gate.py)
+//     -> every recorder page {id, filename, docUrl, demoMayError, docOnlyAction, evidence, shape, level} (used by gate.py)
+//        shape: the page config's `shape` (AUTORECORDER §2b; default "full"); level: 2 when the page is in KNOWN_ISSUE, else 1
 //
 // Run from the repo root. The evidence table is the `FINDING_EVIDENCE` export of
 // autorecorder/actions/*.ts (page id -> [{ text, caption, clickTab? }]), read with tsx.
@@ -37,11 +38,13 @@ function loadMeta() {
   const script = `import fs from 'node:fs';
 const cfg = await import(${url("config/pages.config.ts")});
 let ev = {};
+const known = new Set();
 for (const f of [${files.map((f) => url("actions/" + f)).join(",")}]) {
-  try { const m = await import(f); if (m.FINDING_EVIDENCE) ev = { ...ev, ...m.FINDING_EVIDENCE }; } catch (e) { console.error('skip ' + f + ': ' + e.message); }
+  try { const m = await import(f); if (m.FINDING_EVIDENCE) ev = { ...ev, ...m.FINDING_EVIDENCE }; for (const k of m.KNOWN_ISSUE || []) known.add(k); } catch (e) { console.error('skip ' + f + ': ' + e.message); }
 }
 const out = cfg.PAGES.map((p) => ({ id: p.id, filename: p.filename, docUrl: p.docUrl,
-  demoMayError: !!p.demoMayError, docOnlyAction: !!p.docOnlyAction, evidence: ev[p.id] || [] }));
+  demoMayError: !!p.demoMayError, docOnlyAction: !!p.docOnlyAction, evidence: ev[p.id] || [],
+  shape: p.shape || 'full', level: known.has(p.id) ? 2 : 1 }));
 fs.writeFileSync(${JSON.stringify(tmp)}, JSON.stringify(out));
 process.exit(0);
 `;

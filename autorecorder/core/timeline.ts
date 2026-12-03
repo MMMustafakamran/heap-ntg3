@@ -27,7 +27,7 @@ export type ProbeResult = string | null | boolean | undefined;
 
 let t0 = 0;
 let recordedAt = '';
-let pageInfo: { slug: string; docUrl?: string } | undefined;
+let pageInfo: { slug: string; docUrl?: string; shape?: string; level?: number } | undefined;
 let marks: Mark[] = [];
 let checkpoints: Checkpoint[] = [];
 let events: Event[] = [];
@@ -101,9 +101,12 @@ export function startTimeline(recordedPage?: Page): void {
   if (recordedPage) listen(recordedPage);
 }
 
-/** Which doc page this take is for. Goes in timeline.json `page`. */
-export function setTimelinePage(slug: string, docUrl?: string): void {
-  pageInfo = { slug, ...(docUrl ? { docUrl } : {}) };
+/**
+ * Which doc page this take is for. Goes in timeline.json `page`. `extra` (AUTORECORDER §2b): a
+ * doc / doc-terminal take adds its `shape` and finding `level`; full takes pass none.
+ */
+export function setTimelinePage(slug: string, docUrl?: string, extra?: { shape?: string; level?: number }): void {
+  pageInfo = { slug, ...(docUrl ? { docUrl } : {}), ...(extra ?? {}) };
 }
 
 function listen(p: Page): void {

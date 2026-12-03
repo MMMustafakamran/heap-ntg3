@@ -79,6 +79,9 @@ available…", blue/purple "Not supported…"), blue drag-selection.
 | audio-fit | CI's fit flagged a narration line (`overlap`, `gap`, `past-end`): the saved line no longer fits the new marks. Report the line and the flag; never rewrite it (rewrites are local only). An `overlap` now means the recorder's wait for the line failed: verdict `rerecord`. |
 | status honesty | ⚠️ is only for "main feature works, minor defect". If the main feature fails, the right status is ❌: flag it. If in doubt whether the main feature works, it is ❌. |
 
+- **Clip shape (AUTORECORDER §2b):** a shape-A page (`doc`) has no IDE and no demo, and a shape-B page (`doc-terminal`) has no IDE and no app; never flag those as missing segments. Do flag a shape-C page that skipped them, and a shape-A/B clip whose voice talks about running the app.
+- **Shared clip (AUTORECORDER §2a):** one clip may cover 3+ pages with the exact same error. Judge it on the representative page's demo. Never flag the covered pages for a missing clip. Do flag a covered page whose own error differs.
+
 ## REVIEW §6. Verdict per clip (first match wins)
 | Verdict | When |
 |---|---|

@@ -11,7 +11,9 @@ Checks (rubric: instructions/REVIEW.md):
     blackdetect catches) for >= 4 s outside the terminal segments: a page that painted only a strip
   - timeline marks: in order, inside the video, first mark early, no long unmarked tail
   - required segments for the expected status (❌/⚠️: doc, demo, evidence, notepad; ✅: no notepad
-    unless the note is temperature-only)
+    unless the note is temperature-only). Doc-shaped clips (AUTORECORDER §2b; the timeline's
+    `page.shape`, which the recorder copies from the page config, with `page.level`): `doc` needs doc +
+    evidence, `doc-terminal` also terminal, and either one notepad on level 1; no demo, no ide
   - events.jsonl: page errors, console errors, failed requests; failed checkpoints (timeline v2),
     each tagged with the segment it falls in
   - red-pixel scan at 1 fps: runs of saturated red, one frame per run. A run is only reported,
@@ -54,6 +56,7 @@ KIND_OF = {
     "notepad-closed": "outro", "end": "outro",
     "console": "terminal", "terminal": "terminal",
     "failure": "failure",   # the intentional end-of-clip terminal on a failed take
+    "dead-link": "doc",     # shape `doc`: the doc's dead link opened, its 404 on screen (AUTORECORDER §2b)
 }
 # Longest plausible unchanged screen per segment kind (seconds).
 FREEZE_LIMIT = {"demo": 90, "ide": 40, "evidence": 25, "notepad": 25, "doc": 25, "outro": 30,
@@ -350,13 +353,21 @@ def run_checks(clip: Path, out: Path, timeline: Path | None = None, events: Path
     # ---- required segments
     kinds = {kind_of(m["label"]) for m in marks}
     temp_only = bool(note and re.search(r"temperature|temp issue", note, re.I))
-    required = {"doc", "demo"}
-    if expect_status in ("❌", "⚠️"):
-        required |= {"evidence", "notepad"}
+    page_info = (tl or {}).get("page") or {}
+    shape = page_info.get("shape") or "full"
+    if shape in ("doc", "doc-terminal"):
+        # AUTORECORDER §2b: doc only (+ terminal), Notepad on level 1; no IDE, no demo.
+        required = {"doc", "evidence"} | ({"terminal"} if shape == "doc-terminal" else set())
+        if expect_status in ("❌", "⚠️") and page_info.get("level", 1) != 2:
+            required |= {"notepad"}
+    else:
+        required = {"doc", "demo"}
+        if expect_status in ("❌", "⚠️"):
+            required |= {"evidence", "notepad"}
     missing = sorted(k for k in required if k not in kinds) if tl else []
     if missing:
         issues.append("required segments missing for status %s: %s" % (expect_status or "?", ", ".join(missing)))
-    if tl and "ide" not in kinds:
+    if tl and "ide" not in kinds and shape == "full":
         warnings.append("no ide segment")
     if expect_status == "✅" and "notepad" in kinds and not temp_only:
         issues.append("✅ clip has a Notepad segment (working clips have none, except temperature-only)")
@@ -365,7 +376,7 @@ def run_checks(clip: Path, out: Path, timeline: Path | None = None, events: Path
         msg = f"take failed at {f['t']}s (recorder verdict: {str(f.get('detail', ''))[:160]})"
         (status_signals if expect_status == "✅" else warnings).append(msg)
     seg_req = {"required": sorted(required), "missing": missing, "kinds_present": sorted(kinds),
-               "temperature_only_note": temp_only}
+               "temperature_only_note": temp_only, "shape": shape}
 
     segs = build_segments(marks, duration)
 
@@ -403,7 +414,7 @@ def run_checks(clip: Path, out: Path, timeline: Path | None = None, events: Path
     if expect_status == "✅" and (in_demo(page_errors) or cp_failed):
         status_signals.append(f"✅ expected but {len(in_demo(page_errors))} page error(s) in the demo and "
                               f"{len(cp_failed)} failed checkpoint(s) were logged")
-    if expect_status in ("❌", "⚠️") and cps and not cp_failed and not in_demo(page_errors) and "failure" not in kinds:
+    if expect_status in ("❌", "⚠️") and shape == "full" and cps and not cp_failed and not in_demo(page_errors) and "failure" not in kinds:
         status_signals.append(f"{expect_status} expected but every checkpoint passed and no demo page error "
                               "was logged (known failure may now work: look at the demo)")
     if failed_actions:

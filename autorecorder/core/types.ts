@@ -120,6 +120,34 @@ export interface PageDefinition {
    */
   findingEvidence?: { text: string; caption?: string; clickTab?: string }[];
 
+  /**
+   * Clip shape for a ❌/⚠️ page (AUTORECORDER §2b). Default `full`: doc → IDE → demo (→ Notepad
+   * from the page action), unchanged.
+   * - `doc` (shape A): the doc with its `evidence` highlights only, then `docLink` (when set), then
+   *   on level 1 the Notepad note. No IDE, no demo, no page action.
+   * - `doc-terminal` (shape B): the doc with its `evidence`, then a terminal running
+   *   `terminalCommand` (real shell, real output; `terminal` mark), then on level 1 the Notepad note.
+   *   No IDE, no app, no page action.
+   * Evidence: `findingEvidence`, else the page's `finding.evidence` in assignment.json (both levels).
+   * Level and note: the page's `finding` in assignment.json (core/findings.ts).
+   */
+  shape?: 'doc' | 'doc-terminal' | 'full';
+
+  /**
+   * Shape `doc`: a URL the doc links to for a required piece, opened after the doc so its 404
+   * shows (`dead-link` mark, plus a `dead-link` checkpoint ok when it answers HTTP >= 400).
+   */
+  docLink?: string;
+
+  /** Shape `doc-terminal`: the doc's own command, pasted into the terminal and run as is. */
+  terminalCommand?: string;
+
+  /** Shape `doc-terminal`: where the command runs, relative to the repo root (default: the root). */
+  terminalCwd?: string;
+
+  /** Shape `doc-terminal`: how long to wait for the command to finish (default 180000). */
+  terminalTimeoutMs?: number;
+
   /** How long to hold on the doc page when `docOnly` (defaults to 6000ms). */
   docViewDurationMs?: number;
 

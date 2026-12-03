@@ -61,6 +61,10 @@ Versions must match the repo's `FINDINGS.md` `Stack:` line.
 
 - Python-only pages: plain text `The code is written only in Python.` (no emoji, no link).
 
+### Shared clip (AUTORECORDER §2a)
+- Every covered page keeps its own row with its own emoji and `Issue:` line, and links the **same** Loom.
+- Link text on the representative row: `Issue`. On each covered row: `Issue (same as <page>)`.
+
 ## REPORT §4. Clip links before upload
 - Until a clip is on Loom, link it as `#LOOM-<clip>`. A final `Clips to upload` section lists `Clip | Placeholder` so each placeholder can be swapped for its Loom URL.
 - Approved clips for manual Loom upload are in `3-output/<YYYY-MM-DD>/deliver/`.

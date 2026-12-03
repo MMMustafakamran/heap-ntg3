@@ -3,51 +3,27 @@
  "segments": [
   {
    "at": "doc",
-   "text": "Ok, this is the Angular quickstart for Google Antigravity, and I'm reporting a problem with it."
+   "text": "So this is the Angular quickstart for Google Antigravity, and it's got a gap."
   },
   {
    "at": "evidence",
-   "text": "The backend code here is just a fragment, no imports, and this build registry function never gets defined."
+   "text": "The backend calls build registry, which is never defined, and the common file has no imports at all."
   },
   {
    "at": "evidence#2",
-   "text": "And for the runtime there's only this callout, no actual server or start command for Angular."
-  },
-  {
-   "at": "ide",
-   "text": "So here's my Angular project, with the doc's code."
-  },
-  {
-   "at": "added",
-   "text": "This build registry function, I had to write it, it's not on the page."
-  },
-  {
-   "at": "added#2",
-   "text": "And this whole runtime server file is mine too."
-  },
-  {
-   "at": "demo",
-   "text": "Let's run it, ok."
-  },
-  {
-   "at": "action",
-   "text": "I'm sending a short hello."
-  },
-  {
-   "at": "sent",
-   "text": "Ok, waiting for it."
-  },
-  {
-   "at": "result",
-   "text": "It replies, but only through the backend and runtime I pieced together myself."
-  },
-  {
-   "at": "notepad",
-   "text": "So the page says connect your backend, start everything and chat, but the backend is a fragment and there's no runtime server for Angular at all."
+   "text": "Then the runtime step is only this callout. No server, no start command for Angular, and the guide it links comes back here."
   },
   {
    "at": "+",
-   "text": "So yeah, please take a look."
+   "text": "So you can't get a running backend and runtime out of this page alone."
+  },
+  {
+   "at": "notepad",
+   "text": "The whole runtime side for Angular is just not there."
+  },
+  {
+   "at": "+",
+   "text": "Ok, please look into it."
   }
  ],
  "page": "quickstart"

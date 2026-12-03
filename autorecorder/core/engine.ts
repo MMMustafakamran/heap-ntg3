@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join } from 'node:path';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import * as repoActions from '../actions';
 import { spawnSync } from 'node:child_process';
-import { endTimeline, mark, saveTimeline, setTimelinePage, startTimeline, timelineCheckpoints, timelineEvents, timelineMarks } from './timeline';
+import { checkpoint, endTimeline, mark, saveTimeline, setTimelinePage, startTimeline, timelineCheckpoints, timelineEvents, timelineMarks } from './timeline';
 import { selectionsFor } from './code-tags';
 import { checkExpectUi, setExpectUi, startUiLog } from './ui-log';
 import { diagnoseError } from './diagnostics';
@@ -28,6 +28,8 @@ import { SERVER_ERROR_PATTERN, findServerTerminal, streamServerTerminal } from '
 import { encodeClipH264, h264Enabled, trimClipHead } from './trim-head';
 import { generateIdeHtml, type IdeTabConfig } from './ide/generator';
 import { closeNotepad, openNotepad, typeInNotepad } from './overlays/notepad';
+import { humanizeNote } from './overlays/note-style';
+import { loadFindings, type Findings } from './findings';
 import { loadVoicePlan, voiceGate, voiceHasLine, voiceHoldMs, voiceTail } from './voice';
 import { setFast } from './fast';
 import { runState, startRunWatch } from './run-watch';
@@ -970,13 +972,23 @@ export class RecordingEngine {
       const wholeFile = lines.length > 12 && span >= 0.9 * lines.length;
       const plain = Boolean(tabs[idx].scrollOnly) || blocks.length > 0 || wholeFile;
 
+      // The installed-versions tab gets its own `versions` mark when the script voices it
+      // (owner, 2026-12-03: "these are the versions" as the file opens); otherwise no mark.
+      const versionsTab = basename(tabs[idx].filePath) === 'VERSIONS.md' && voiceHasLine('versions');
+      if (versionsTab) {
+        await voiceGate('versions');
+        mark('versions');
+      }
+
       // Scroll, then select the snippet by hand -- scoped to the active tab.
       await humanScrollCodeViewport(page, tabs[idx].startLine, idx);
       const dragMs = plain ? 0 : await this.dragSelectSnippet(page, idx, tabs[idx].startLine, tabs[idx].endLine);
       // The drag is time spent looking at the code, so it comes out of the
       // dwell rather than on top of it; the take stays the same length.
       await pause(
-        tabs[idx].scrollOnly ? Math.max(1500, opts.dwellMs) : plain ? Math.max(1100, opts.dwellMs) : Math.max(400, opts.dwellMs - dragMs),
+        versionsTab
+          ? Math.max(1500, opts.dwellMs, voiceHoldMs('versions'))
+          : tabs[idx].scrollOnly ? Math.max(1500, opts.dwellMs) : plain ? Math.max(1100, opts.dwellMs) : Math.max(400, opts.dwellMs - dragMs),
       );
 
       for (const b of blocks) {
@@ -1282,6 +1294,183 @@ export class RecordingEngine {
   }
 
   /**
+   * AUTORECORDER §2b shapes A (`doc`) and B (`doc-terminal`) for a ❌/⚠️ page whose failure shows
+   * before any page code runs. Doc with every `evidence` highlight (both levels), then shape A's
+   * `docLink` (`dead-link`) or shape B's terminal running the doc's command (`terminal`), then on
+   * level 1 the Notepad note (`notepad` / `notepad-closed`). Level and note come from the page's
+   * `finding` in assignment.json. The command failing is the finding, not a take failure.
+   */
+  private async recordShapedTake(
+    page: Page,
+    config: PageRecordConfig,
+    shape: 'doc' | 'doc-terminal',
+    findings: Findings,
+    timeouts: RecorderTimeouts,
+    warnings: string[],
+    logsDir: string,
+  ): Promise<void> {
+    const level2 = findings.KNOWN_ISSUE.has(config.id);
+    const evidence = config.findingEvidence ?? findings.FINDING_EVIDENCE[config.id] ?? [];
+    const warn = (m: string): void => {
+      warnings.push(m);
+      console.warn(`   ⚠️ ${m}`);
+    };
+    console.log(`   📄 Clip shape ${shape} (level ${level2 ? 2 : 1}): doc + evidence, no IDE, no demo.`);
+    if (!evidence.length) warn(`shape ${shape}: no finding evidence for ${config.id}, nothing highlighted`);
+
+    await voiceGate('doc');
+    mark('doc');
+    const docNote = await this.showDocPage(
+      page,
+      config.docUrl,
+      shape === 'doc-terminal' ? 'terminal' : 'chrome',
+      timeouts,
+      evidence,
+    );
+    if (docNote) warnings.push(docNote);
+
+    if (shape === 'doc') {
+      await pause(config.docViewDurationMs ?? 1200);
+      if (config.docLink) await this.showDeadLink(page, config.docLink, timeouts, warn);
+    } else {
+      const note = await this.showCommandTerminal(page, config, logsDir);
+      if (note) warn(note);
+    }
+
+    if (level2) return; // already reported: the clip ends after the doc (or the terminal)
+    const body = findings.FINDING_NOTES[config.id];
+    if (!body) {
+      warn(`shape ${shape}: level-1 page ${config.id} has no finding note, no Notepad`);
+      return;
+    }
+    console.log(`\n📝 Writing the finding in Notepad...`);
+    await voiceGate('notepad');
+    mark('notepad');
+    await openNotepad(page, `finding-${config.id}.txt`);
+    await typeInNotepad(page, humanizeNote(body));
+    await closeNotepad(page, 4000);
+    mark('notepad-closed');
+  }
+
+  /** Shape A dead link: open the URL the doc links to so its 404 shows (`dead-link` mark + checkpoint). */
+  private async showDeadLink(
+    page: Page,
+    url: string,
+    timeouts: RecorderTimeouts,
+    warn: (m: string) => void,
+  ): Promise<void> {
+    await voiceGate('dead-link');
+    mark('dead-link', url);
+    console.log(`\n🔗 Opening the doc's link (${url})...`);
+    let status = 0;
+    try {
+      await carryCursorToNextPage(page);
+      const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeouts.docNavMs });
+      status = response?.status() ?? 0;
+      await ensureOverlays(page, 'chrome');
+      await humanGlide(page, 900 + between(-80, 80), 420 + between(-60, 60));
+    } catch (e) {
+      warn(`dead link ${url}: ${diagnoseError(e, 'doc-page')}`);
+    }
+    void checkpoint('dead-link', `the linked page is missing (HTTP >= 400): ${url}`, () => String(status), {
+      ok: () => status >= 400,
+    });
+    if (status > 0 && status < 400) warn(`dead link ${url} answered HTTP ${status}: not dead any more?`);
+    await pause(Math.max(3500, voiceHoldMs('dead-link')));
+  }
+
+  /**
+   * Shape B: a real shell (as the failure terminal) in `terminalCwd`, the doc's `terminalCommand`
+   * pasted and run, its output streamed live (`terminal` mark). Saved as
+   * `videos/logs/<page-id>.terminal.cast`. Returns a note when it could not be shown.
+   */
+  private async showCommandTerminal(page: Page, config: PageRecordConfig, logsDir: string): Promise<string | null> {
+    const command = config.terminalCommand;
+    if (!command) return `shape doc-terminal: ${config.id} has no terminalCommand, no terminal shown`;
+    const shell = pickShell(basename(this.rootDir));
+    if (!shell) return 'no bash/powershell found, terminal not shown on camera';
+    const title = shell.kind === 'bash' ? gitBashTitle(basename(this.rootDir)) : 'Windows PowerShell';
+    const cwd = config.terminalCwd
+      ? isAbsolute(config.terminalCwd) ? config.terminalCwd : join(this.rootDir, config.terminalCwd)
+      : this.rootDir;
+    const timeoutMs = config.terminalTimeoutMs ?? 180_000;
+    let cols = 110;
+    let rows = 28;
+    const abort = { aborted: false };
+    let writes: Promise<unknown> = Promise.resolve();
+    const write = (data: string): void => {
+      writes = writes
+        .then(() => page.evaluate(`window.__termWrite && window.__termWrite(${JSON.stringify(data)})`))
+        .catch(() => {});
+    };
+    // The doc step already clicked the terminal on the taskbar; the window opens here.
+    await voiceGate('terminal');
+    mark('terminal', command.slice(0, 160));
+    console.log(`\n⌨️  Running the doc's command in a terminal: ${command}`);
+    try {
+      await Promise.race([
+        (async () => {
+          await this.openTerminalWindow(page, {
+            cast: {
+              header: { version: 2, width: cols, height: rows, timestamp: Math.floor(Date.now() / 1000), title },
+              events: [],
+            },
+            title,
+            live: true,
+          });
+          const fit = (await page.evaluate('window.__termFit && window.__termFit()').catch(() => null)) as
+            | { cols: number; rows: number }
+            | null;
+          if (fit && fit.cols > 0 && fit.rows > 0) {
+            cols = fit.cols;
+            rows = fit.rows;
+          }
+          await sleep(300);
+          const run = await runFailureTerminal({
+            rootDir: this.rootDir,
+            cwd,
+            logs: [],
+            commands: [command],
+            commandTimeoutMs: timeoutMs,
+            title,
+            cols,
+            rows,
+            onData: write,
+            signal: abort,
+            // Click into the terminal where the prompt is, a short beat, then the paste.
+            beforePaste: async () => {
+              await writes;
+              const at = (await page
+                .evaluate(`(function(){var r=document.getElementById('term-host').getBoundingClientRect();var c=document.querySelector('.xterm-helper-textarea');var cr=c?c.getBoundingClientRect():null;return {x:(cr&&cr.left>r.left?cr.left:r.left+40),y:Math.min(r.bottom-24,(cr&&cr.top>r.top?cr.top+10:r.top+r.height/2)),l:r.left,r:r.right};})()`)
+                .catch(() => null)) as { x: number; y: number; l: number; r: number } | null;
+              if (at) {
+                await humanGlide(page, Math.min(at.r - 40, Math.max(at.l + 30, at.x + between(20, 160))), at.y);
+                await humanClick(page, { hoverMs: [40, 90], log: false });
+              }
+              await sleep(between(80, 200));
+            },
+          });
+          await writes;
+          console.log(`   🖥️  Command terminal (${run.shell}) in ${cwd}`);
+          try {
+            mkdirSync(logsDir, { recursive: true });
+            writeCast(join(logsDir, `${config.id}.terminal.cast`), run.cast);
+          } catch {}
+          // Hold on the output so it can be read (and the terminal line voiced) before the next step.
+          await pause(Math.max(2500, voiceHoldMs('terminal')));
+        })(),
+        sleep(timeoutMs + 60_000).then(() => {
+          throw new Error(`terminal did not finish in ${Math.round((timeoutMs + 60_000) / 1000)}s`);
+        }),
+      ]);
+      return null;
+    } catch (e) {
+      abort.aborted = true;
+      return `terminal not shown on camera: ${e instanceof Error ? e.message : e}`;
+    }
+  }
+
+  /**
    * Films a captured CLI session: the doc page it belongs to, then a terminal
    * window replaying the cast.
    *
@@ -1543,7 +1732,11 @@ export class RecordingEngine {
     seedTake(config.id);
     resetIdle();
     restCursorSomewhere();
-    const demoReady = prepareDemo && !config.docOnly
+    // AUTORECORDER §2b: a doc / doc-terminal take has no app, so nothing to prepare or boot.
+    const shape = config.shape ?? 'full';
+    const shaped = shape !== 'full';
+    const findings = shaped ? loadFindings() : undefined;
+    const demoReady = prepareDemo && !config.docOnly && !shaped
       ? prepareDemo(config, this.rootDir).catch((e) => console.warn(`   ⚠️ demo prepare failed: ${e instanceof Error ? e.message : String(e)}`))
       : undefined;
 
@@ -1584,7 +1777,7 @@ export class RecordingEngine {
     // serving before the demo step reaches it. Failing here aborts the recording
     // rather than producing a full-length video of a connection refused.
     let service: RunningService | undefined;
-    if (config.devServer) {
+    if (config.devServer && !shaped) {
       try {
         service = await startService(
           {
@@ -1613,7 +1806,11 @@ export class RecordingEngine {
     }
 
     const { browser, context, page } = await this.openStage(config.docUrl, config.docStorage, config.fakeMicWav);
-    setTimelinePage(config.id, config.docUrl);
+    setTimelinePage(
+      config.id,
+      config.docUrl,
+      shaped ? { shape, level: findings!.KNOWN_ISSUE.has(config.id) ? 2 : 1 } : undefined,
+    );
     loadVoicePlan(this.rootDir, config.id, config.filename ?? config.id); // Notepad stays up for its voice-over
 
     // Console errors, page errors and failed backend requests, kept rather than
@@ -1636,6 +1833,14 @@ export class RecordingEngine {
       // ----------------------------------------------------
       // STEP 1: OFFICIAL DOC PAGE & HUMAN READING SCROLL
       // ----------------------------------------------------
+      // AUTORECORDER §2b shapes A/B: doc (+ dead link | + terminal) (+ Notepad on level 1). No IDE,
+      // no demo, no page action; the take is done after it.
+      if (shaped) {
+        await this.recordShapedTake(page, config, shape as 'doc' | 'doc-terminal', findings!, timeouts, warnings, logsDir);
+        recordSuccess = !recordError;
+        throw new DocOnlyDone();
+      }
+
       // A docOnly page has nothing after the doc read: no source worth
       // showing, no dev server, no route to drive. Hold on the page, then the
       // take is done -- and the taskbar click into VS Code is skipped, since

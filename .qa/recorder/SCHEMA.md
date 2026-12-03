@@ -22,7 +22,7 @@ the recorded page is created, which is when Playwright starts the video.
   "video": "LANGGRAPH-react-04-UseInterrupt.webm",
   "durationS": 121.4,
   "recordedAt": "2026-11-07T16:40:00.000Z",
-  "page": { "slug": "use-interrupt", "docUrl": "https://docs.copilotkit.ai/..." },
+  "page": { "slug": "use-interrupt", "docUrl": "https://docs.copilotkit.ai/...", "shape": "doc", "level": 1 },
   "marks": [{ "t": 0, "label": "doc", "detail": "optional" }],
   "checkpoints": [
     { "t": 40.2, "label": "interrupt", "expect": "interrupt prompt visible", "observed": "Tomorrow 2:00 PM", "ok": true }
@@ -42,6 +42,11 @@ the recorded page is created, which is when Playwright starts the video.
 - `recordedAt` — ISO-8601, when the clock started.
 - `page.slug` — page id from `config/pages.config.ts` (CLI flows: the flow id). `docUrl` is absent
   when the take had no doc page.
+- `page.shape`, `page.level` (only on doc-shaped takes, AUTORECORDER §2b): `shape` is `doc` or
+  `doc-terminal`, copied from the page config's `shape` (the one source of a page's shape; absent =
+  `full`), and `level` is the page's finding level from `assignment.json` (1, or 2 = `KNOWN_ISSUE`).
+  Full takes write neither. `checks/checks.py` reads them to pick the required segments; `tools/gate.py`
+  reads the same config `shape` through `evidence_check.mjs --dump`.
 - `marks` — in time order. Repeats are allowed; narration addresses the n-th one as `label#n`
   (1-based, e.g. `demo#2`).
 - `checkpoints` — in time order. `observed` is the text the probe read (trimmed, ≤ 500 chars),
@@ -57,7 +62,8 @@ the recorded page is created, which is when Playwright starts the video.
 |---|---|
 | `doc` | Doc page segment starts (navigation to docs.copilotkit.ai) |
 | `ide` | Simulated VS Code segment starts |
-| `terminal` | A terminal replay starts (dev-server boot, or a CLI-flow segment; `detail` = title) |
+| `terminal` | A terminal replay starts (dev-server boot, or a CLI-flow segment; `detail` = title), or, on a `doc-terminal` take, the live terminal running the page's `terminalCommand` (`detail` = the command) |
+| `dead-link` | `doc` take with a `docLink`: the linked URL opens so its 404 shows (`detail` = the URL) |
 | `demo` | Demo segment starts. Repeats when a scripted take opens another route (`detail` = path) |
 | `action` | The page handler starts driving the demo (just after `demo`, once the chat is ready) |
 | `click` | A notable single click inside a handler (Frontend Cards) |
@@ -86,6 +92,7 @@ Consumers should treat unknown labels as opaque rather than reject them.
 | `inspector` | The web inspector is present / a pane opened |
 | `error` | Run-error details are readable (observed = banner text) |
 | `evidence` | The defect text was found on the doc page (observed = the element's text, null = not found) |
+| `dead-link` | (`doc` takes with a `docLink`) the linked page is missing: observed = its HTTP status, ok when >= 400 |
 | `render` | (standard take) the page's `demo.render` selector rendered |
 | `ui:<name>` | (owner, 2026-11-25) one per `expectUi` entry of the page: ok when that UI piece was visible when the reply finished or when the page action ended; `t` = the first time it was seen (else when the action ended), `observed` = its name / text |
 

@@ -1,0 +1,190 @@
+{
+  "checkedAt": "2026-12-02T11:44:30.732Z",
+  "root": "angular/google-antigravity",
+  "state": "clean",
+  "unknown": [],
+  "pages": [
+    {
+      "docPath": "",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "auth",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/auth",
+      "tracked": true,
+      "active": false,
+      "state": "same"
+    },
+    {
+      "docPath": "custom-look-and-feel/css",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/custom-look-and-feel/css",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "custom-look-and-feel/headless-ui",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/custom-look-and-feel/headless-ui",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "custom-look-and-feel/slots",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/custom-look-and-feel/slots",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "frontend-tools",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/frontend-tools",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "generative-ui/a2ui",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/generative-ui/a2ui",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "generative-ui/mcp-apps",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/generative-ui/mcp-apps",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "generative-ui/open-generative-ui",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/generative-ui/open-generative-ui",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "generative-ui/tool-based",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/generative-ui/tool-based",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "generative-ui/tool-rendering",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/generative-ui/tool-rendering",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "headless-threads",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/headless-threads",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "human-in-the-loop",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/human-in-the-loop",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "human-in-the-loop/headless",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/human-in-the-loop/headless",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "human-in-the-loop/useInterrupt",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/human-in-the-loop/useInterrupt",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "inspector",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/inspector",
+      "tracked": true,
+      "active": false,
+      "state": "same"
+    },
+    {
+      "docPath": "multi-agent/subagents",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/multi-agent/subagents",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "multimodal-attachments",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/multimodal-attachments",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "prebuilt-components",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/prebuilt-components",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "prebuilt-components/copilot-threads-drawer",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/prebuilt-components/copilot-threads-drawer",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "shared-state",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/shared-state",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "shared-state/agent-readonly",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/shared-state/agent-readonly",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "voice",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/voice",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    },
+    {
+      "docPath": "webmcp",
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/webmcp",
+      "tracked": true,
+      "active": true,
+      "state": "same"
+    }
+  ],
+  "sidebar": {
+    "added": [],
+    "removed": [],
+    "renamed": []
+  },
+  "reach": [],
+  "newPages": [],
+  "deadLinks": [
+    {
+      "url": "https://docs.copilotkit.ai/angular/google-antigravity/shared-state/streaming",
+      "how": "linked from /angular/google-antigravity/multi-agent/subagents"
+    }
+  ],
+  "held": []
+}

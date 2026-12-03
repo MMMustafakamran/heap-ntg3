@@ -1,0 +1,9 @@
+{
+ "text": "The backend calls build registry, which is never defined, and the common file has no imports at all.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 7.245,
+ "file": "22a255753403afab444fb8750206be51.mp3",
+ "clip": "ANTIGRAVITY-angular-01-Quickstart",
+ "at": "evidence"
+}

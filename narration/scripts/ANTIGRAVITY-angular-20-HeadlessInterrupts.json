@@ -3,51 +3,23 @@
  "segments": [
   {
    "at": "doc",
-   "text": "Ok, Headless Interrupts for Google Antigravity in Angular, umm, reporting an issue on this one."
+   "text": "Ok, Headless Interrupts for Antigravity in Angular."
   },
   {
    "at": "evidence",
-   "text": "It starts from the backend emitting an interrupt, but that backend's never shown or linked."
-  },
-  {
-   "at": "ide",
-   "text": "Here's my app, page code dropped in."
-  },
-  {
-   "at": "added",
-   "text": "This interrupt tool is mine, the page doesn't have it."
-  },
-  {
-   "at": "added#2",
-   "text": "This agent too."
-  },
-  {
-   "at": "added#3",
-   "text": "And the runtime server file, uh, also written by me."
-  },
-  {
-   "at": "demo",
-   "text": "Alright, starting it."
-  },
-  {
-   "at": "action",
-   "text": "I'm asking for a ticket that needs approving."
-  },
-  {
-   "at": "sent",
-   "text": "Ok, it's working on it."
-  },
-  {
-   "at": "result",
-   "text": "The approval only shows because of the agent I wrote, none of it comes from the page."
-  },
-  {
-   "at": "notepad",
-   "text": "So the page needs a backend that emits the interrupt, it never shows one, and without guessing it there's nothing to approve."
+   "text": "This line says the backend emits an interrupt, and there's no Antigravity backend for that anywhere on the page."
   },
   {
    "at": "+",
-   "text": "Anyway, that's this page, please take a look."
+   "text": "So the store never gets a pending decision, there's nothing upstream to send one."
+  },
+  {
+   "at": "notepad",
+   "text": "Basically, an interrupt page without the agent that interrupts."
+  },
+  {
+   "at": "+",
+   "text": "Please take a look at it."
   }
  ],
  "page": "headless-interrupts"

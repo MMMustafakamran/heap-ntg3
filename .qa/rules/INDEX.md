@@ -22,6 +22,8 @@ Section IDs (`QA-RULES §8a`, `VOICE §5`, `Flow A`) are stable names used in ru
 | AUTORECORDER | AUTORECORDER §0. Probe first, film last | [packs/build.md](packs/build.md) |
 | AUTORECORDER | AUTORECORDER §1. Clips must look hand-recorded | [packs/clip.md](packs/clip.md) |
 | AUTORECORDER | AUTORECORDER §2. Finding clips (❌ / ⚠️ pages) | [packs/clip.md](packs/clip.md) |
+| AUTORECORDER | AUTORECORDER §2a. One clip for several pages with the same error | [packs/clip.md](packs/clip.md) |
+| AUTORECORDER | AUTORECORDER §2b. Clip shape by failure type | [packs/clip.md](packs/clip.md) |
 | AUTORECORDER | AUTORECORDER §3. Working clips (✅ pages) | [packs/clip.md](packs/clip.md) |
 | AUTORECORDER | AUTORECORDER §4. Timeline marks | [packs/clip.md](packs/clip.md) |
 | AUTORECORDER | AUTORECORDER §5. Reference implementation (copy when porting) | [packs/clip.md](packs/clip.md) |
@@ -32,6 +34,7 @@ Section IDs (`QA-RULES §8a`, `VOICE §5`, `Flow A`) are stable names used in ru
 | VOICE | VOICE §4. Lines and slots | [packs/voice.md](packs/voice.md) |
 | VOICE | VOICE §5. Script rules (owner's instructions) | [packs/voice.md](packs/voice.md) |
 | VOICE | VOICE §5a. Short script (level 2: already reported) | [packs/voice.md](packs/voice.md) |
+| VOICE | VOICE §5c. Doc-only and doc-terminal clips (AUTORECORDER §2b shapes A and B) | [packs/voice.md](packs/voice.md) |
 | VOICE | VOICE §5b. Worked example (Google ADK React, Components page) | [packs/voice.md](packs/voice.md) |
 | VOICE | VOICE §6. Reuse | [packs/voice.md](packs/voice.md) |
 | VOICE | VOICE §7. Review and checks before handing a clip over | [packs/voice.md](packs/voice.md) |
