@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""Supervisor entry point: packets for every downloaded run of a day, plus Haiku batches of 5 (owner, 2026-11-24).
+"""Supervisor entry point: packets for every downloaded run of a day, auto-pass lines, Haiku batches of 5
+(owner, 2026-11-24; auto-pass 2026-12-04, REVIEW §11).
 
     python 2-shared/qa-kit/review/day.py 3-output/<date> [--repos heap-ntg1,heap-oap1] [--at-run-commit] [--post-upload]
+                                                         [--out <review root>]
 
 Finds <day>/runs/<repo>/r<id>/, maps each <repo> to its 1-frameworks/<fw>/<ui> folder by git remote, runs
-packet.py per run into <day>/review/packets/<repo>/r<id>/ and writes <day>/review/packets/batches.json:
-the newest take of every clip, 5 per batch, defect-flagged clips spread over the batches.
+packet.py per run into <review>/packets/<repo>/r<id>/ (<review> = --out, default <day>/review). Then, over the
+newest take of every clip:
+  - clips packet.py marks `auto_pass` (✅, every checkpoint and Expected UI item ok, recorder pass, no flag, no
+    demo error, no glitch, page and doc unchanged) get a `pass` line with "auto":true in
+    <review>/verdicts/auto-pass.jsonl (rewritten each run) and no LLM review;
+  - every other clip goes to <review>/packets/batches.json, 5 per batch, defect-flagged clips spread over the batches.
+Second-agent verify of the first verdicts: verify.py.
 
 --at-run-commit  read assignment/FINDINGS/config/narration as of each run's commit (gh run view headSha +
                  git archive into a temp dir): use it when the repo changed after the run (re-checking an old run).
 """
 from __future__ import annotations
 
-import argparse, glob, json, os, subprocess, sys, tempfile
+import argparse, glob, json, os, re, subprocess, sys, tempfile
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -62,10 +70,13 @@ def main():
     ap.add_argument("--post-upload", action="store_true")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--batch", type=int, default=5)
+    ap.add_argument("--out", help="review root (default <day>/review): packets/ and verdicts/ go under it")
     a = ap.parse_args()
     day = os.path.abspath(a.day)
     dirs = repo_dirs()
-    pk_root = os.path.join(day, "review", "packets")
+    review_root = os.path.abspath(a.out) if a.out else os.path.join(day, "review")
+    pk_root = os.path.join(review_root, "packets")
+    vd_root = os.path.join(review_root, "verdicts")
     tmp = os.path.join(tempfile.gettempdir(), "qa-packet-snapshots")
     newest = {}
     for run in sorted(glob.glob(os.path.join(day, "runs", "*", "r*"))):
@@ -89,20 +100,47 @@ def main():
                 k = (repo, c["clip"])
                 if k not in newest or int(rid) > int(newest[k]["run"]):
                     newest[k] = {**c, "repo": repo, "run": rid, "dir": out}
-    items = sorted(newest.values(), key=lambda c: (-len(c.get("risk") or []), c["repo"], c["clip"]))
+    allc = sorted(newest.values(), key=lambda c: (-len(c.get("risk") or []), c["repo"], c["clip"]))
+    auto = [c for c in allc if c.get("auto_pass") is True]
+    items = [c for c in allc if c.get("auto_pass") is not True]
+    assert len(auto) + len(items) == len(allc)
+    os.makedirs(vd_root, exist_ok=True)
+    with open(os.path.join(vd_root, "auto-pass.jsonl"), "w", encoding="utf-8") as f:  # rewritten, never appended
+        for c in sorted(auto, key=lambda c: (c["repo"], c["clip"])):
+            seen = ", ".join(c.get("ui_seen") or [])
+            f.write(json.dumps({"clip": c["clip"], "repo": c["repo"], "run": c["run"], "auto": True,
+                                "saw": f"not reviewed (REVIEW §11): every checkpoint ok, Expected UI seen: {seen}",
+                                "verdict": "pass", "observed_status": "✅", "evidence": "log: checkpoints + Expected UI",
+                                "confidence": 1.0, "flags": [], "dug_in": False}, ensure_ascii=False) + "\n")
     n_b = max(1, (len(items) + a.batch - 1) // a.batch)
     batches = [[] for _ in range(n_b)]
     for i, c in enumerate(items):  # round-robin: risky clips spread over the batches
-        batches[i % n_b].append({"clip": c["clip"], "repo": c["repo"], "run": c["run"], "status": c.get("status"),
-                                 "sheet": os.path.join(c["dir"], c["sheet"]) if c.get("sheet") else None,
-                                 "sheets": [os.path.join(c["dir"], x) for x in (c.get("sheets") or ([c["sheet"]] if c.get("sheet") else []))],
-                                 "card": os.path.join(c["dir"], c["card"]) if c.get("card") else None,
-                                 "risk": c.get("risk"), "attention": c.get("attention")})
+        batches[i % n_b].append(batch_entry(c, dirs))
     os.makedirs(pk_root, exist_ok=True)
     with open(os.path.join(pk_root, "batches.json"), "w", encoding="utf-8") as f:
         json.dump(batches, f, ensure_ascii=False, indent=1)
-    print(f"{len(items)} clips (newest take each), {n_b} batches of <= {a.batch} -> {os.path.join(pk_root, 'batches.json')}")
+    print(f"{len(allc)} clips (newest take each): {len(auto)} auto-pass -> {os.path.join(vd_root, 'auto-pass.jsonl')}, "
+          f"{len(items)} to review in {n_b} batches of <= {a.batch} -> {os.path.join(pk_root, 'batches.json')}")
     print(f"{sum(1 for c in items if c.get('risk'))} clips with defect flags")
+    ok_status = [c for c in items if c.get("status") == "✅"]
+    hist = Counter(re.sub(r"\d+ (card flag|demo error)", r"N \1", w).split(":")[0] for c in ok_status for w in c.get("review_why") or [])
+    if ok_status:
+        print(f"{len(ok_status)} ✅ clips still reviewed; why (a clip can have several reasons):")
+        for w, n in hist.most_common():
+            print(f"  {n:4d}  {w}")
+
+
+def batch_entry(c, dirs):
+    """One clip for a reviewer or verifier: sheets, card and the dig-in paths (REVIEW §10 step 3)."""
+    d = c.get("dig_in") or {}
+    return {"clip": c["clip"], "repo": c["repo"], "run": c["run"], "status": c.get("status"),
+            "sheet": os.path.join(c["dir"], c["sheet"]) if c.get("sheet") else None,
+            "sheets": [os.path.join(c["dir"], x) for x in (c.get("sheets") or ([c["sheet"]] if c.get("sheet") else []))],
+            "card": os.path.join(c["dir"], c["card"]) if c.get("card") else None,
+            "risk": c.get("risk"), "attention": c.get("attention"), "review_why": c.get("review_why"),
+            "run_dir": d.get("run_dir"), "video": d.get("video"), "events": d.get("events"), "timeline": d.get("timeline"),
+            "frames": d.get("frames"), "error_log": d.get("error_log"), "demo_url": d.get("demo_url"),
+            "config": d.get("config"), "repo_dir": dirs.get(c["repo"])}
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ autorecorder/config, autorecorder/actions, narration/scripts) are read next to t
 snapshot of the repo at the run's commit works too (see day.py --at-run-commit).
 
 Writes <out>/<clip>.sheet.jpg, <out>/<clip>.card.md, <out>/index.json. Stdlib + ffmpeg/ffprobe only, no LLM.
+index.json also says per clip whether it may skip the LLM review (`auto_pass`, REVIEW §11) and, when not, why
+(`review_why`), plus the dig-in paths a reviewer or verifier opens (run dir, video, events, frames, config).
 """
 from __future__ import annotations
 
@@ -85,9 +87,10 @@ def load_repo(assignment_path):
     findings = {}
     for m in re.finditer(r"^(?:- )?\*{0,2}#(\d+)\b\*{0,2}\s*(.+)$", rd(os.path.join(root, "FINDINGS.md"), ""), re.M):
         findings.setdefault(int(m.group(1)), m.group(2).replace("**", "").strip())
-    cfg = "\n".join(rd(f, "") for f in sorted(glob.glob(os.path.join(root, "autorecorder", "config", "*.ts"))))
+    cfg_files = {f: rd(f, "") for f in sorted(glob.glob(os.path.join(root, "autorecorder", "config", "*.ts")))}
+    cfg = "\n".join(cfg_files.values())
     acts = "\n".join(rd(f, "") for f in sorted(glob.glob(os.path.join(root, "autorecorder", "actions", "*.ts"))))
-    return {"a": a, "root": root, "by_clip": by_clip, "findings": findings, "cfg": cfg, "acts": acts}
+    return {"a": a, "root": root, "by_clip": by_clip, "findings": findings, "cfg": cfg, "cfg_files": cfg_files, "acts": acts}
 
 
 def ts_block(src, start):
@@ -128,6 +131,14 @@ def page_config(repo, slug):
         return None
     start = repo["cfg"].rfind("{", 0, m.start())
     return ts_block(repo["cfg"], start) if start >= 0 else None
+
+
+def page_config_file(repo, slug):
+    """Path of the autorecorder/config file that defines page `slug` (None when not found)."""
+    if not slug:
+        return None
+    pat = re.compile(r"\bid:\s*['\"]" + re.escape(slug) + r"['\"]")
+    return next((f for f, src in repo.get("cfg_files", {}).items() if pat.search(src)), None)
 
 
 def cfg_field(block, name):
@@ -324,10 +335,79 @@ def chk_reply_only(status, cps):
     if status != "✅":
         return []
     if not decisive:
-        return [(ATTENTION, "no-effect-checkpoint: no checkpoint decides this ✅ page, verify the UI effect in the sheet")]
+        return [(ATTENTION, "no-effect-checkpoint: no checkpoint decides this ✅ page, find the UI effect in the UI timeline or a frame")]
     if all(c.get("label") == "reply" for c in decisive):
-        return [(ATTENTION, "reply-only: only reply-text checkpoints decide this ✅ page, verify the UI effect in the sheet (not the agent's words)")]
+        return [(ATTENTION, "reply-only: only reply-text checkpoints decide this ✅ page, find the UI effect in the UI timeline or a frame (not the agent's words)")]
     return []
+
+
+# ---------------------------------------------------------------- auto-pass (REVIEW §11, owner 2026-12-04)
+
+def drift_info(run_dir):
+    """{docPath: state} and the set of new docPaths from <run>/drift/drift.json, or None when the run has none."""
+    j = rjson(os.path.join(run_dir, "drift", "drift.json"))
+    if not isinstance(j, dict):
+        return None
+    states = {p.get("docPath"): p.get("state") for p in j.get("pages") or [] if p.get("docPath") is not None}
+    new = set()
+    for x in j.get("newPages") or []:
+        new.add(x.get("docPath") if isinstance(x, dict) else x)
+    return {"states": states, "new": new}
+
+
+def auto_pass_blockers(status, pg, cps, marks, events, errs, flags, checks, errlog, section, ok_sheet, drift, run_day):
+    """Reasons this clip still needs an LLM review; [] = auto pass. Fails closed: anything unknown blocks."""
+    why = []
+    if status != "✅":
+        why.append(f"status {status}")
+        return why
+    if not pg:
+        why.append("no assignment page for this clip")
+    if not cps:
+        why.append("no checkpoints")
+    elif not all(c.get("ok") for c in cps):
+        why.append("checkpoint failed: " + ", ".join(str(c.get("label")) for c in cps if not c.get("ok"))[:80])
+    ui = [c for c in cps if str(c.get("label", "")).startswith("ui:")]
+    if not ui:
+        why.append("no Expected UI check (reply-only pages are always reviewed)")
+    elif not all(c.get("ok") for c in ui):
+        why.append("Expected UI missing")
+    failed_take = any(m.get("label") == "failure" for m in marks) or bool(errlog)
+    if failed_take:
+        why.append("recorder verdict: failed take (failure mark or .error.log)")
+    elif not section:
+        why.append("recorder verdict unknown (no record.log section)")
+    elif "Demo execution completed" not in section or re.search(r"❌ \[|Recording error for", section):
+        why.append("recorder verdict: demo not completed")
+    if flags:
+        why.append(f"{len(flags)} card flag(s)")
+    if errs:
+        why.append(f"{len(errs)} demo error(s)")
+    if any(e.get("kind") == "step-missing" for e in events):
+        why.append("step missing in the UI log")
+    if not events:
+        why.append("no events log")
+    if not checks:
+        why.append("no checks.json")
+    elif checks.get("ok") is False or checks.get("issues"):
+        why.append("checks: glitch/issues")
+    if not ok_sheet:
+        why.append("sheet not built")
+    added = (pg or {}).get("added")
+    if not added:
+        why.append("page has no `added` date (new?)")
+    elif run_day and added >= run_day:
+        why.append(f"page new (added {added})")
+    dp = (pg or {}).get("docPath")
+    if drift is None:
+        why.append("no drift.json in the run")
+    elif dp is None:
+        why.append("page has no docPath")
+    elif dp in drift["new"]:
+        why.append("doc page new in drift")
+    elif drift["states"].get(dp) != "same":
+        why.append(f"doc {drift['states'].get(dp) or 'not in drift'}")
+    return why
 
 
 STOP = set("""about after again agent answer answers asked asking because before being cant could didnt does doesnt
@@ -693,7 +773,7 @@ def build_sheet(video, plan, out_jpg, tmp):
 
 # ---------------------------------------------------------------- one clip
 
-def build_clip(clip, run_dir, repo, sections, out_dir, post_upload, run_label):
+def build_clip(clip, run_dir, repo, sections, out_dir, post_upload, run_label, drift=None):
     t0 = time.time()
     vid = os.path.join(run_dir, "videos")
     tl = rjson(os.path.join(vid, clip + ".timeline.json"), {}) or {}
@@ -769,8 +849,12 @@ def build_clip(clip, run_dir, repo, sections, out_dir, post_upload, run_label):
         shutil.rmtree(tmp, ignore_errors=True)
 
     # ---- card
-    L = [f"# {clip}", f"run {run_label} · {fmt_t(dur)} · page `{slug}` · doc {page.get('docUrl') or (pg or {}).get('docPath', '')}",
-         f"**Expected status (read AFTER describing the demo): {status}**"]
+    demo_m = re.search(r"Opening Demo \((\S+?)\)", section)
+    cfg_file = page_config_file(repo, slug) or page_config_file(repo, (pg or {}).get("id") or "")
+    cfg_rel = os.path.relpath(cfg_file, repo["root"]).replace("\\", "/") if cfg_file else None
+    L = [f"# {clip}", f"run {run_label} · {fmt_t(dur)} · page `{slug}` · doc {page.get('docUrl') or (pg or {}).get('docPath', '')}"
+         + (f" · demo opened {demo_m.group(1)}" if demo_m else "") + (f" · config `{cfg_rel}`" if cfg_rel else ""),
+         f"**Expected status (compare AFTER the log and the frames): {status}**"]
     for n in (pg or {}).get("findings") or []:
         L.append(f"- finding #{n}: {repo['findings'].get(n, '?')[:160]}")
     for n in ((pg or {}).get("notes") or [])[:2]:
@@ -836,7 +920,17 @@ def build_clip(clip, run_dir, repo, sections, out_dir, post_upload, run_label):
     L = [ln for ln in "\n".join(L).splitlines()][:CARD_LINES]
     with open(os.path.join(out_dir, clip + ".card.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
+    why = auto_pass_blockers(status, pg, cps, marks, events, errs, flags, checks, errlog, section, ok_sheet, drift,
+                             (tl.get("recordedAt") or "")[:10])
+    frames = os.path.join(vid, clip + ".frames")
+    dig = {"run_dir": run_dir, "video": webm if os.path.exists(webm) else None,
+           "events": os.path.join(vid, clip + ".events.jsonl"), "timeline": os.path.join(vid, clip + ".timeline.json"),
+           "frames": frames if os.path.isdir(frames) else None, "config": cfg_file,
+           "error_log": os.path.join(vid, "logs", slug + ".error.log") if errlog else None,
+           "demo_url": demo_m.group(1) if demo_m else None}
     return {"clip": clip, "run": run_label, "status": status, "slug": slug,
+            "auto_pass": not why, "review_why": why, "ui_seen": [c["label"][3:] for c in cps if str(c.get("label", "")).startswith("ui:") and c.get("ok")],
+            "dig_in": dig,
             "sheet": os.path.basename(sheet) if ok_sheet else None, "sheets": [os.path.basename(x) for x in sheets],
             "card": clip + ".card.md", "sheet_kb": sum(round(os.path.getsize(x) / 1024) for x in sheets), "tiles": len(plan),
             "risk": [f for k, f in flags if k == DEFECT], "attention": [f for k, f in flags if k == ATTENTION],
@@ -856,6 +950,7 @@ def main(argv=None):
     os.makedirs(a.out, exist_ok=True)
     repo = load_repo(a.assignment)
     sections = record_sections(run_dir)
+    drift = drift_info(run_dir)
     clips = sorted(os.path.basename(p)[:-len(".timeline.json")] for p in glob.glob(os.path.join(run_dir, "videos", "*.timeline.json")))
     if a.clips:
         want = set(a.clips.split(","))
@@ -864,19 +959,21 @@ def main(argv=None):
     run_label = m.group(1) if m else os.path.basename(os.path.normpath(a.run_dir))
     res = []
     with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
-        futs = {ex.submit(build_clip, c, run_dir, repo, sections, a.out, a.post_upload, run_label): c for c in clips}
+        futs = {ex.submit(build_clip, c, run_dir, repo, sections, a.out, a.post_upload, run_label, drift): c for c in clips}
         for fu in cf.as_completed(futs):
             try:
                 res.append(fu.result())
-            except Exception as e:  # one bad clip never stops the batch
-                res.append({"clip": futs[fu], "run": run_label, "error": repr(e), "risk": ["packet failed: " + repr(e)[:120]], "attention": []})
+            except Exception as e:  # one bad clip never stops the batch; it goes to review
+                res.append({"clip": futs[fu], "run": run_label, "error": repr(e), "risk": ["packet failed: " + repr(e)[:120]], "attention": [],
+                            "auto_pass": False, "review_why": ["packet failed"]})
     res.sort(key=lambda r: r["clip"])
     idx = os.path.join(a.out, "index.json")
     old = rjson(idx, {}) or {}
     keep = [c for c in old.get("clips", []) if c.get("clip") not in {r["clip"] for r in res}]
     with open(idx, "w", encoding="utf-8") as f:
         json.dump({"repo": repo["a"].get("repo"), "clips": keep + res}, f, ensure_ascii=False, indent=1)
-    print(f"{len(res)} packets -> {a.out} ({sum(1 for r in res if r.get('risk'))} with defect flags)")
+    print(f"{len(res)} packets -> {a.out} ({sum(1 for r in res if r.get('risk'))} with defect flags, "
+          f"{sum(1 for r in res if r.get('auto_pass'))} auto-pass)")
     return 0
 
 

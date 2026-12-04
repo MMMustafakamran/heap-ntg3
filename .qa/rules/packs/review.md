@@ -1,6 +1,6 @@
 # Review pack: judging recorded clips
 
-Who reviews: **new repo** first run: ✅ clips → Haiku, 5 per agent; ❌/⚠️ clips → Opus low, 7–10 per agent. **Retest day:** Haiku for every clip, 5 per agent, with REVIEW §10 on top of this brief.
+Who reviews: clean ✅ clips are auto-passed by `day.py`, no LLM (REVIEW §11). **New repo** first run: the other ✅ clips → Haiku, 5 per agent; ❌/⚠️ clips → Opus low, 7–10 per agent. **Retest day:** Haiku for every clip not auto-passed, 5 per agent, with REVIEW §10 on top of this brief. Every non-`pass` verdict then goes to a second, independent verifier agent (REVIEW §11).
 
 You are one of several independent reviewers. You get **5 recorded clips** from one CI run and
 judge each one on its own. You never see the other agents' work and you never edit anything: you
@@ -14,8 +14,8 @@ Background heuristics: `qa-kit/checks/haiku-review-notes.md`.
 ## REVIEW §1. Where this sits
 CI (no LLM): hold pages whose doc changed and resolve today's package versions (DRIFT) → record the other pages → re-attach saved narration to expected-failure clips at the new
 marks (fit check flags lines that no longer fit) → `qa-kit/checks` → upload the run artifact.
-Locally: Claude Code downloads the run (`qa-kit/tools/fetch_run.py`) and splits the clips 5 per Haiku agent (this brief)
-→ Claude Code applies the verdicts (owner reviews afterwards) → clips go to `3-output/<date>/deliver/` → Loom links → HTML report.
+Locally: Claude Code downloads the run (`qa-kit/tools/fetch_run.py`), builds packets (`day.py`: clean ✅ clips auto-pass) and splits the rest 5 per Haiku agent (this brief)
+→ every non-`pass` verdict to a verifier agent (`verify.py`) → Claude Code applies the confirmed verdicts (REVIEW §9; owner reviews afterwards) → clips go to `3-output/<date>/deliver/` → Loom links → HTML report.
 
 ## REVIEW §2. Inputs per clip
 | Input | Where | Use it for |
@@ -135,20 +135,28 @@ The reviewers stay read-only; the agent that dispatched them must act on **every
 
 | Verdict | Action |
 |---|---|
-| `pass` | Upload. |
-| `rerecord` | Fix the cause (recorder action, harness, server), refilm (CI `-f pages=<ids>`, or one local take for a page that keeps failing in CI), review the new take. |
-| `new_failure` / `finding_resolved` / `finding_changed` / `status_mismatch` | Probe the page (1 run; 2 if it fails). Confirmed → update status, `FINDINGS.md`, evidence, Notepad note, narration (+ audio), then edit the clip if it stays natural, else refilm (WORKFLOW A8); review again. Not confirmed → refilm once; still differs → treat as confirmed and say so. |
+| `pass` (incl. auto-pass) | Upload. |
+| any non-`pass` the verifier rejects (REVIEW §11) | No change: treat the clip as `pass` on the verifier's reading and list the rejection in the summary. |
+| `rerecord` (verifier confirmed) | Fix the cause (recorder action, harness, server), refilm (CI `-f pages=<ids>`, or one local take for a page that keeps failing in CI), review the new take. |
+| `new_failure` (verifier confirmed) | One-page CI retake: `gh workflow run daily.yml -f pages=<id>`. The ✅ page goes ❌/⚠️ only when the retake fails the same way again (its packet reviewed and verified like any clip). Retake works → stays ✅, the first take was a bad take: say so. |
+| `finding_resolved` / `finding_changed` / `status_mismatch` (verifier confirmed) | Probe the page (1 run; 2 if it fails) or a one-page CI retake. Confirmed again → update status, `FINDINGS.md`, evidence, Notepad note, narration (+ audio), then edit the clip if it stays natural, else refilm (WORKFLOW A8); review again. Not confirmed → no change, say so. |
 | audio-fit flag | Shorten the line, regenerate it locally, re-mix. |
 
 At most 3 refilm rounds per page. Then tell the owner: every status, finding or narration change (old → new, why), and what is still bad.
 
-## REVIEW §10. Packet review (Haiku, every clip)
+## REVIEW §10. Packet review (logs first, then key frames)
 Supersedes the inputs of REVIEW §2 and the output of REVIEW §7 when packets are used (every retest day, and the ✅ clips of a new repo).
 
-1. **Supervisor:** `python 2-shared/qa-kit/review/day.py 3-output/<date>` builds per clip contact sheets (`<clip>.sheet.jpg` + `<clip>.sheet-2.jpg`, ≤ 12 labelled tiles at the take's key moments, 6 per image so they stay sharp) and a card (`<clip>.card.md`, ≤ 60 lines: expected status, finding, Notepad note, narration, checkpoints, errors, Recorder verdict, free-check flags), plus `review/packets/batches.json` (newest take per clip, 5 per batch). The supervisor hands each Haiku agent one batch and [qa-kit/review/HAIKU-BRIEF.md](../../qa-kit/review/HAIKU-BRIEF.md); it never reads packets itself.
-2. **Reviewer gets 5 clips (sheets + card each)** and judges from those files only: no exploring, no ffmpeg, except **at most 1–2 extra frames** per clip when the sheet can't settle the deciding point.
-3. **Describe the demo before reading the expected status** (`saw`), quoting the on-screen element used. A ✅ needs the promised **UI effect** in a tile, never only the agent's words.
-4. **Treat every card flag:** `[defect]` (claim-contradicted, audio, evidence-not-selected, added-code, checks issues) → `rerecord` unless the sheet clearly disproves it; `[attention]` (claim-not-in-take, reply-only, red runs, stale-link, dropped narration lines) → look at the tiles and say what was seen. `claim-not-in-take` is `[attention]` unless a checkpoint or the UI timeline contradicts the claim (`claim-contradicted`, `[defect]`). The added-code flag only counts `ADDED:` lines and `addedText`.
+1. **Supervisor:** `python 2-shared/qa-kit/review/day.py 3-output/<date>` builds per clip contact sheets (`<clip>.sheet.jpg` + `<clip>.sheet-2.jpg`, ≤ 12 labelled tiles at the take's key moments, 6 per image so they stay sharp) and a card (`<clip>.card.md`, ≤ 60 lines: demo route opened, config file, expected status, finding, Notepad note, narration, checkpoints, Expected UI, UI timeline, errors, Recorder verdict, free-check flags), writes the auto-pass lines (REVIEW §11) and `review/packets/batches.json` (newest take of every clip not auto-passed, 5 per batch, each with its dig-in paths: events, timeline, recorder keyframes, video, error log, config). The supervisor hands each Haiku agent one batch and [qa-kit/review/HAIKU-BRIEF.md](../../qa-kit/review/HAIKU-BRIEF.md); it never reads packets itself.
+2. **Logs first:** checkpoints, Expected UI and the UI timeline give the first verdict. A UI timeline line is evidence that the element was in the page, with or without a tile. The agent's own words are never evidence of an effect.
+3. **Then key frames** confirm it against the screen (`saw`: what log and frames show, quoting the on-screen element). If log and frames disagree, or the deciding point is unclear, the **same agent digs in**: the clip's full events log, the page's block in the repo's `autorecorder/config`, the recorder keyframes, and up to **6 extra frames** (`dug_in: true`). Harness wiring on screen (HARNESS / `CHANGED:` additions) and the route variant opened (card header) are read from the config, never judged as the doc's feature.
+3a. **✅ page:** `new_failure` only when log **and** frames both show the promised effect missing. In the log but in no frame (off-screen, zero size) → `pass` with a `rendered, off-screen` note. In a frame but not in the log → `pass`. One take is never proof of a status change (REVIEW §9, §11).
+4. **Treat every card flag:** `[defect]` (claim-contradicted, audio, evidence-not-selected, added-code, checks issues) → `rerecord` unless the log or frames clearly disprove it; `[attention]` (claim-not-in-take, reply-only, no-effect-checkpoint, red runs, stale-link, dropped narration lines) → check the UI timeline and the tiles and say what was found. `claim-not-in-take` is `[attention]` unless a checkpoint or the UI timeline contradicts the claim (`claim-contradicted`, `[defect]`). The added-code flag only counts `ADDED:` lines and `addedText`.
 4a. **Key-moment sheet:** the sheet (≤ 12 tiles) is built from the take's key moments: expected-UI checkpoints (`ui:<name> seen / MISSING`), errors, the first UI change after each prompt or click, each click (before / after), reply finished, demo end, plus one tile each for doc, evidence, ide (an `added` block first) and Notepad. Each tile label says what happened (`1:31 ui: buttons Approve, Reject`, `1:33 click Approve`). The card adds **UI timeline** (≤ 10 lines: t, kind, text) and **Expected UI** (seen / missing with t). Use them before asking for extra frames. Takes recorded before 2026-11-25 have no such events and get the old fixed demo tiles.
 5. REVIEW §4 still applies (never flag the failure terminal, overlays, CopilotKit error cards, callouts, drag-selection); threads 401/403 → `rerecord` (QA-RULES §9a); verdicts as REVIEW §6.
-6. **Output:** one compact JSON line per clip: `{"clip","saw","verdict","observed_status","evidence" (tile label or frame time),"confidence","flags"}`.
+6. **Output:** one compact JSON line per clip: `{"clip","saw","verdict","observed_status","evidence" (log line, tile label, frame time or events lines),"confidence","flags","dug_in"}`.
+
+## REVIEW §11. Auto-pass and second-agent verify
+1. **Auto-pass (no LLM review):** `day.py` passes a clip without review only when **all** hold: status ✅; every checkpoint ok and the recorder verdict pass; the page has an Expected UI check (`ui:` checkpoint) and every item was seen (reply-only pages are always reviewed); no card flag at all; no demo error; no glitch (frozen / black / cut short per `qa-kit/checks`, sheet built); the page is not new (`added` before the run day) and its doc is `same` in the run's drift. Anything unknown → reviewed. Each auto-passed clip gets a `pass` line with `"auto":true` in `review/verdicts/auto-pass.jsonl` and is left out of `batches.json`.
+2. **Verify:** every non-`pass` first verdict (`new_failure`, `finding_changed`, `finding_resolved`, `status_mismatch`, `rerecord`) goes to a second, independent verifier agent: `python 2-shared/qa-kit/review/verify.py 3-output/<date>` writes `review/packets/verify-batches.json` (3 clips per agent, each with the card, sheets, first verdict, run dir, events, keyframes, video and config path). The verifier follows [qa-kit/review/VERIFY-BRIEF.md](../../qa-kit/review/VERIFY-BRIEF.md): full events, config, as many extra frames as it needs; it writes `{"clip","first_verdict","confirmed","reason","evidence"}` per clip to `review/verify/<batch>.jsonl`. When a clip has several verdict lines, the newest verdict file wins.
+3. **Status change:** a ✅ page goes ❌/⚠️ only after the verifier confirms **and** a one-page CI retake (`gh workflow run daily.yml -f pages=<id>`) fails again (REVIEW §9). A rejected verdict changes nothing.
