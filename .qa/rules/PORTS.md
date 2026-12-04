@@ -80,8 +80,9 @@ Never 3000 / 8000 (QA-RULES §4). A new repo takes a free block and is added to 
 |  | 8333 | Agent Spec agent server (backend/) |
 |  | 8339 | emulator screen mirror (recorder frontendUrl) |
 | heap-asp1 (`agent-spec/react`) | 3350 | frontend (Next.js; Copilot Runtime at /api/copilotkit) |
+|  | 3353 | CI: the Quickstart starter's UI (with-agent-spec, dev:ui --port, HARNESS) |
 |  | 8351 | Agent Spec agent server (backend/), one AG-UI path per page agent |
-|  | 8352 | spare page agents server |
+|  | 8352 | spare page agents server; CI: the Quickstart starter's agent (with-agent-spec, PORT in agent/.env) |
 | heap-asp2 (`agent-spec/vue`) | 5360 | frontend (Vite) |
 |  | 8360 | the Vue quickstart's own server.ts (BuiltInAgent, quickstart route) |
 |  | 8361 | Agent Spec agent server (backend/), one AG-UI path per page agent |

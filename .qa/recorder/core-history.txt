@@ -127,3 +127,8 @@ c03fd3e6f9a2b6bd  voice.ts
 adcac189c185537d  types.ts
 4057dc0ab6c73888  failure-terminal.ts
 623ba76e0cafdfc6  timeline.ts
+# before the doc-code drag selected from text nodes, no circle fallback (2026-12-04)
+d2aae3924cf26cc7  engine.ts
+eb770a047417992a  doc-evidence.ts
+# before VERSIONS.md was forced to the last tab and the code tabs held for the ide line (2026-12-04)
+0543454949a946fc  engine.ts

@@ -37,7 +37,7 @@ import { firstCursorMoveS, getGlobalCursorPos, humanClick, humanGlide, humanScro
 import { between, jitter, pause, seedTake } from './overlays/human';
 import { carryCursorToNextPage, clickTaskbarApp, ensureOverlays, IDE_ROUTE_PATH, installOverlayInitScript, TERMINAL_ROUTE_PATH } from './overlays/taskbar';
 import { timeoutsFor } from './timeouts';
-import { docEvidenceFor, highlightDocEvidence, type DocEvidenceItem } from './doc-evidence';
+import { docEvidenceFor, dragSelect, highlightDocEvidence, type DocEvidenceItem } from './doc-evidence';
 import { type ActionContext, type PageRecordConfig, type RecorderTimeouts } from './types';
 
 /** Optional repo hook: readies the demo off camera while the doc and IDE play (React Native: cold-starts the app on the page). */
@@ -125,7 +125,7 @@ async function docScrollTop(page: Page): Promise<number> {
  * scroller `humanScrollDown` resolved, smoothly, so it reads as the reader
  * going back for the code. Null when the page has no code block.
  */
-async function scrollDocCodeBlockIntoView(
+export async function scrollDocCodeBlockIntoView(
   page: Page,
 ): Promise<{ x: number; y: number; width: number; height: number } | null> {
   const found = await page
@@ -142,6 +142,10 @@ async function scrollDocCodeBlockIntoView(
       if (scroller) scroller.scrollTo({ top: scroller.scrollTop + r.top - wanted, behavior: 'smooth' });
       else window.scrollTo({ top: window.scrollY + r.top - wanted, behavior: 'smooth' });
       (window as any).__autorecordDocCode = pre;
+      // The match is often the block's wrapper (title bar, "Copy" button): select inside its <pre>.
+      const code = (pre.tagName === 'PRE' ? pre : pre.querySelector('pre')) ?? pre;
+      document.querySelectorAll('[data-autorecord-doc-code]').forEach((e) => e.removeAttribute('data-autorecord-doc-code'));
+      code.setAttribute('data-autorecord-doc-code', '');
       return true;
     }, SELECTORS.docCodeBlock)
     .catch(() => false);
@@ -158,78 +162,80 @@ async function scrollDocCodeBlockIntoView(
 }
 
 /**
- * Selects a doc-page code block the way a reader does: press at its first
- * line, drag to its last. The selection is the browser's own -- extended with
- * `caretRangeFromPoint` under the cursor on every step -- so it paints exactly
- * as a real drag would on that site. A page that refuses selection (user-select:
- * none) gets the other gesture a reader makes: the cursor circling the block.
- * Either way about a second.
+ * Selects a doc-page code block the way a reader does: press just before its
+ * first glyph, drag to the end of the last line on screen (at most 12 lines),
+ * release. The span is found from the block's own text nodes, not by hit-testing
+ * under the cursor -- the block's title bar and "Copy" button sat under the old
+ * press point (Agent Spec Catalogs, 2026-12-04) -- and the drag is the same real
+ * mouse drag as the evidence highlight (`dragSelect` in doc-evidence.ts), so the
+ * browser's selection grows line by line under the cursor. If no span is found
+ * the cursor rests on the block for a moment and a warning names the page.
  */
-async function dragSelectDocCode(
+export async function dragSelectDocCode(
   page: Page,
   box: { x: number; y: number; width: number; height: number },
 ): Promise<void> {
-  const pad = 12;
-  const x0 = box.x + pad + 2;
-  const y0 = box.y + 10;
-  const y1 = Math.min(box.y + box.height - pad - 4, 1010);
-  const x1 = box.x + Math.min(box.width - pad, pad + 460);
-  await humanGlide(page, x0, y0, 18);
-  await sleep(between(60, 140));
-  await page.evaluate(`(function(){var c=document.getElementById('playwright-virtual-mouse');if(c)c.style.transform='translate(-4px, -2px) scale(0.9)';})()`).catch(() => {});
-
-  const steps = 16;
-  const stepMs = Math.min(35, Math.max(15, 450 / steps));
-  let selecting = true;
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps;
-    const x = x0 + (x1 - x0) * t + between(-3, 3);
-    const y = y0 + (y1 - y0) * t;
-    const selected = (await page
-      .evaluate(
-        ({ sx, sy, x, y }) => {
-          const c = document.getElementById('playwright-virtual-mouse');
-          if (c) {
-            c.style.left = x.toFixed(1) + 'px';
-            c.style.top = y.toFixed(1) + 'px';
-          }
-          const pre = (window as any).__autorecordDocCode as HTMLElement | null;
-          const sel = window.getSelection();
-          const from = (document as any).caretRangeFromPoint?.(sx, sy) as Range | null;
-          const to = (document as any).caretRangeFromPoint?.(x, y) as Range | null;
-          if (!pre || !sel || !from || !to || !pre.contains(to.startContainer)) return sel ? sel.toString().length : 0;
-          const range = document.createRange();
-          range.setStart(from.startContainer, from.startOffset);
-          range.setEnd(to.startContainer, to.startOffset);
-          sel.removeAllRanges();
-          sel.addRange(range);
-          return sel.toString().length;
-        },
-        { sx: x0, sy: y0, x, y },
-      )
-      .catch(() => 0)) as number;
-    if (i === 4 && selected === 0) {
-      selecting = false;
-      break;
-    }
-    await sleep(jitter(stepMs, 0.35));
-  }
-  await sleep(between(50, 110));
-  await page.evaluate(`(function(){var c=document.getElementById('playwright-virtual-mouse');if(c)c.style.transform='translate(-4px, -2px) scale(1)';})()`).catch(() => {});
-
-  if (!selecting) {
-    // Nothing selectable here: circle the block twice instead, loosely.
-    const cx = box.x + Math.min(box.width / 2, 320);
-    const cy = box.y + box.height / 2;
-    const rx = Math.min(box.width / 2 - 10, 300);
-    const ry = Math.min(box.height / 2 + 6, 120);
-    for (let k = 0; k < 2; k++) {
-      for (let a = 0; a <= 8; a++) {
-        const ang = (a / 8) * Math.PI * 2;
-        await humanGlide(page, cx + rx * Math.cos(ang) + between(-6, 6), cy + ry * Math.sin(ang) + between(-4, 4), 6);
+  const target = page.locator('[data-autorecord-doc-code]').first();
+  // Plain loops only: tsx's `__name` helper does not exist inside the page.
+  const text = await target
+    .evaluate((el) => {
+      const limit = Math.min(window.innerHeight - 40, 1010);
+      const box = el.getBoundingClientRect();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes: Text[] = [];
+      let full = '';
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        nodes.push(n as Text);
+        full += (n as Text).data;
       }
-    }
-  }
+      const lines = full.split('\n');
+      const picked: string[] = [];
+      let pos = 0;
+      let kept = 0; // lines in `picked` up to the last one that fits
+      for (let li = 0; li < lines.length && kept < 12; li++) {
+        const line = lines[li];
+        const trimmed = line.replace(/\s+$/, '');
+        const lineStart = pos;
+        pos += line.length + 1;
+        if (!trimmed.trim()) {
+          if (picked.length) picked.push(line);
+          continue;
+        }
+        // On-screen box of the line's last glyph.
+        const at = lineStart + trimmed.length - 1;
+        let acc = 0;
+        let rect: DOMRect | null = null;
+        for (const node of nodes) {
+          if (at < acc + node.data.length) {
+            const r = document.createRange();
+            r.setStart(node, at - acc);
+            r.setEnd(node, at - acc + 1);
+            rect = r.getBoundingClientRect();
+            break;
+          }
+          acc += node.data.length;
+        }
+        if (!rect || rect.height === 0) {
+          if (!picked.length) continue;
+          break;
+        }
+        if (rect.top < 70) {
+          if (!picked.length) continue; // under the sticky header: start lower
+          break;
+        }
+        if (rect.bottom > limit || rect.bottom > box.bottom) break;
+        picked.push(line);
+        // Lines that run past the block's visible width are kept inside the span, never at its end.
+        if (rect.right < box.right - 4) kept = picked.length;
+      }
+      return picked.slice(0, kept).join('\n').trim();
+    })
+    .catch(() => '');
+  if (text && (await dragSelect(page, target, text))) return;
+  // Nothing selectable found: a short look at the block, no gesture.
+  console.warn(`   ⚠️ No selectable code found in the doc block on ${page.url()}; hovering instead.`);
+  await humanGlide(page, box.x + Math.min(box.width * 0.3, 220) + between(-10, 10), box.y + Math.min(box.height / 2, 90) + between(-8, 8));
+  await sleep(between(500, 900));
 }
 
 /**
@@ -879,9 +885,24 @@ export class RecordingEngine {
    * lists one. Found by walking up from each tab's folder to the repo root, so
    * frontend/, my-copilot-app/ and the RN root copy all resolve. Missing (local
    * runs before CI writes it) -> skipped with a log line.
+   *
+   * VERSIONS.md is always the LAST tab and scroll-only (2026-12-04): a page config that lists it
+   * as `ideFile` or among `extraTabs` (several quickstarts did) is reordered here, so the IDE
+   * opens on the page's own code -- the file the `ide` voice line ("this is my app, the doc's
+   * code copied in") describes -- never on the harness's version table.
    */
   private withVersionsTab(tabs: IdeTabConfig[]): IdeTabConfig[] {
-    if (tabs.some((t) => basename(t.filePath) === 'VERSIONS.md')) return tabs;
+    const isVersions = (t: IdeTabConfig) => basename(t.filePath.split('\\').join('/')) === 'VERSIONS.md';
+    const listed = tabs.filter(isVersions);
+    if (listed.length) {
+      const code = tabs.filter((t) => !isVersions(t));
+      // A page with no other file keeps its one tab (nothing else to open on).
+      if (!code.length) return tabs;
+      if (tabs.findIndex(isVersions) < code.length) {
+        console.log(`   📋 Moving ${listed[0].filePath} after the page's code tabs (never the opened tab).`);
+      }
+      return [...code, { ...listed[0], scrollOnly: true }];
+    }
     const seen = new Set<string>();
     for (const t of tabs) {
       let dir = dirname(t.filePath.split('\\').join('/'));
@@ -943,7 +964,18 @@ export class RecordingEngine {
     await ensureOverlays(page, 'vscode');
     await sleep(150);
 
+    const isVersionsTab = (t: IdeTabConfig) => basename(t.filePath.split('\\').join('/')) === 'VERSIONS.md';
     for (let idx = 0; idx < tabs.length; idx++) {
+      // The installed-versions tab gets its own `versions` mark when the script voices it
+      // (owner, 2026-12-03: "these are the versions" as the file opens); otherwise no mark.
+      const versionsTab = isVersionsTab(tabs[idx]) && voiceHasLine('versions');
+      if (idx > 0 && isVersionsTab(tabs[idx])) {
+        // Never switch to VERSIONS.md while the `ide` line ("this is my app, the doc's code
+        // copied in") is still being spoken: the page's code stays on screen until it ends
+        // (2026-12-04: tabs flashed by in ~2 s and VERSIONS.md sat under the whole line).
+        if (versionsTab) await voiceGate('versions');
+        else await sleep(voiceHoldMs('ide'));
+      }
       if (idx > 0) {
         console.log(`   🖱️ Switching tab to ${basename(tabs[idx].filePath)} in VS Code...`);
         const tabLocator = page.locator(`#ide-tab-${idx}`);
@@ -972,11 +1004,8 @@ export class RecordingEngine {
       const wholeFile = lines.length > 12 && span >= 0.9 * lines.length;
       const plain = Boolean(tabs[idx].scrollOnly) || blocks.length > 0 || wholeFile;
 
-      // The installed-versions tab gets its own `versions` mark when the script voices it
-      // (owner, 2026-12-03: "these are the versions" as the file opens); otherwise no mark.
-      const versionsTab = basename(tabs[idx].filePath) === 'VERSIONS.md' && voiceHasLine('versions');
       if (versionsTab) {
-        await voiceGate('versions');
+        await voiceGate('versions'); // no-op when already gated before the switch above
         mark('versions');
       }
 
@@ -1006,6 +1035,15 @@ export class RecordingEngine {
         mark('added', `${basename(tabs[idx].filePath)}: ${b.text.slice(0, 100)}`);
         await this.dragSelectSnippet(page, idx, b.from, b.to);
         await sleep(Math.max(Math.round(between(1800, 2400)), voiceHoldMs('added')));
+      }
+
+      // Several code tabs share what is left of the `ide` line, so the first one does not flash
+      // past while the line describes it. The last code tab before VERSIONS.md holds the rest
+      // (gated above); the last tab of all keeps the old timing (the next step's gate covers it).
+      const next = tabs[idx + 1];
+      if (next && !isVersionsTab(tabs[idx]) && !isVersionsTab(next)) {
+        const codeLeft = tabs.slice(idx + 1).filter((t) => !isVersionsTab(t)).length;
+        await sleep(Math.round(voiceHoldMs('ide') / (codeLeft + 1)));
       }
     }
 

@@ -73,7 +73,7 @@ export async function highlightDocEvidence(page: Page, items: DocEvidenceItem[])
       if (!target) {
         await voiceGate('evidence');
         mark('evidence', item.text);
-        console.warn(`   ⚠️ Evidence not found on the doc page: "${item.text}"`);
+        console.warn(`   ⚠️ Evidence not found on the doc page ${page.url()}: "${item.text}"`);
         continue;
       }
       if (item.caption) console.log(`   👉 ${item.caption}`);
@@ -323,13 +323,18 @@ async function textCentreY(target: Locator, text: string): Promise<number | null
   return (await locateText(target, text))?.sy ?? null;
 }
 
-async function dragSelect(page: Page, target: Locator, text: string): Promise<void> {
+/**
+ * Real mouse drag over `text` inside `target`; the browser's selection grows under the cursor.
+ * Returns false (and drags nothing) when the text isn't on screen. Also used by engine.ts for the
+ * plain doc-code selection on clips without evidence.
+ */
+export async function dragSelect(page: Page, target: Locator, text: string): Promise<boolean> {
   const pts = await locateText(target, text);
   const vh = page.viewportSize()?.height ?? 900;
   // Never drag at a guess: a miss selects whatever is under the cursor (the docs banner, prose).
   if (!pts || pts.sy < 70 || pts.ey > vh - 30) {
-    console.warn(`   ⚠️ Text not on screen, not selecting: "${text}"`);
-    return;
+    console.warn(`   ⚠️ Text not on screen on ${page.url()}, not selecting: "${text.slice(0, 80)}"`);
+    return false;
   }
   // A hand lands a few px before the first glyph and lets go a little past the
   // last one; now and then it runs a word too far and pulls back.
@@ -360,4 +365,5 @@ async function dragSelect(page: Page, target: Locator, text: string): Promise<vo
     await sleep(120);
     await page.mouse.up();
   }
+  return true;
 }
