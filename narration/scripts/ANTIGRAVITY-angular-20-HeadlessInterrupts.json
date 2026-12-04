@@ -11,7 +11,7 @@
   },
   {
    "at": "+",
-   "text": "So the store never gets a pending decision, there's nothing upstream to send one."
+   "text": "So you'd have to write that interrupting agent yourself before any of this works."
   },
   {
    "at": "notepad",

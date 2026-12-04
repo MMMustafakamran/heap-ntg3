@@ -1,0 +1,9 @@
+{
+ "text": "So the agent should read the state the app sets, it never answers, and the Antigravity options for that are nowhere on the page.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 8.731,
+ "file": "663add23529e1575c466c837693ff4f3.mp3",
+ "clip": "ANTIGRAVITY-angular-16-SharedState",
+ "at": "notepad"
+}

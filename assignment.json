@@ -570,7 +570,7 @@
     9
    ],
    "notes": [
-    "Issue: after agent.setState the agent never answers; the run ends with no reply."
+    "Issue: after agent.setState the agent never answers; the run errors out with no reply."
    ],
    "block": null,
    "links": [
@@ -597,8 +597,8 @@
     ],
     "note": [
      "page says click mark high priority then ask the agent and it answers high",
-     "panel shows priority high but the agent never answers,run ends with no reply",
-     "agent never sees state from agent.setState",
+     "panel shows priority high but the agent never answers,the run just errors out with no reply",
+     "page never shows how the antigravity agent gets the state",
      "antigravity needs experimental_app_state true plus a prompt to call get_shared_state,angular page never shows that"
     ]
    }
@@ -738,7 +738,7 @@
     12
    ],
    "notes": [
-    "Issue: no Antigravity interrupt backend is shown, so no pending decision appears."
+    "Issue: the page shows no Antigravity backend that emits the interrupt; a reader has to write one."
    ],
    "block": null,
    "links": [
@@ -760,13 +760,13 @@
     "evidence": [
      {
       "text": "When the backend agent emits an AG-UI interrupt",
-      "caption": "No Antigravity interrupt backend is shown or linked, so nothing appears"
+      "caption": "No Antigravity interrupt backend is shown or linked; a reader has to write one"
      }
     ],
     "note": [
      "page says when the backend emits an interrupt the agent store holds the pending decision",
-     "no antigravity interrupt backend is shown or linked",
-     "so nothing ever sends a pending decision"
+     "no antigravity backend that emits an interrupt is shown or linked",
+     "u have to write ur own interrupt agent before any of this can work"
     ]
    }
   },

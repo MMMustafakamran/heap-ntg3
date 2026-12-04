@@ -27,11 +27,11 @@
   },
   {
    "at": "result",
-   "text": "The panel shows high, but the agent never answers."
+   "text": "The panel shows high, but the agent never answers, the run just errors out."
   },
   {
    "at": "notepad",
-   "text": "So the agent should see the state the app sets, it doesn't, and the Antigravity options it needs for that are nowhere on the page."
+   "text": "So the agent should read the state the app sets, it never answers, and the Antigravity options for that are nowhere on the page."
   },
   {
    "at": "+",
